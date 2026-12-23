@@ -8,7 +8,8 @@
 ![Django](https://img.shields.io/badge/Django-5.1-092E20?logo=django&logoColor=white)
 ![Django Unfold](https://img.shields.io/badge/UI-Django%20Unfold-4F46E5)
 ![DRF](https://img.shields.io/badge/API-DRF%20%2B%20OpenAPI%203-A30000)
-![Tests](https://img.shields.io/badge/Tests-21%20Passed-10B981)
+![Tests](https://img.shields.io/badge/Tests-44%20Passed-10B981)
+![Bandit](https://img.shields.io/badge/Security-Bandit%20Clean-0EA5E9)
 ![Ruff](https://img.shields.io/badge/Lint-Ruff%20Clean-D7FF64?logo=ruff&logoColor=black)
 
 </div>
@@ -197,9 +198,11 @@ DjangoAdmin/
 ├── docs/
 │   ├── INTEGRATION_GUIDE.md   # 기존 쇼핑몰/ERP DB 이식 실전 메뉴얼
 │   └── images/                # README용 실제 실행 화면 스크린샷
-├── tests/                     # pytest 단위/통합 테스트 (21개)
-├── Dockerfile
-├── docker-compose.yml
+├── tests/                     # pytest 단위/통합/보안/안정성 테스트 (44개)
+├── Dockerfile                 # Non-root 유저 + HEALTHCHECK 하드닝
+├── docker-compose.yml         # 로컬 개발 실행용
+├── docker-compose.prod.yml    # 운영 스택 (Gunicorn + PostgreSQL 16 + Redis 7)
+├── requirements-prod.txt
 ├── .env.example
 └── pyproject.toml
 ```
@@ -246,10 +249,15 @@ python manage.py seed_demo      # sync_roles + 샘플 데이터 + 데모 계정 
 python manage.py runserver
 ```
 
-### 5. Docker Compose로 한 번에 실행하기
+### 5. Docker Compose로 실행하기
 
 ```bash
+# 로컬 개발용 (SQLite + 자동 시딩)
 docker compose up --build
+
+# 운영 스택 (Gunicorn + PostgreSQL 16 + Redis 7)
+# .env에 POSTGRES_PASSWORD, DJANGO_SECRET_KEY(50자 이상), DJANGO_ALLOWED_HOSTS 설정 필수
+docker compose -f docker-compose.prod.yml up --build -d
 ```
 
 ---
@@ -264,7 +272,7 @@ docker compose up --build
 | **Swagger UI** | http://127.0.0.1:8000/api/docs/ | 인터랙티브 OpenAPI 문서 및 API 테스트 |
 | **ReDoc** | http://127.0.0.1:8000/api/redoc/ | 읽기 전용 REST API 명세 |
 | **OpenAPI Schema** | http://127.0.0.1:8000/api/schema/ | 원본 OpenAPI 3.0 YAML/JSON 스키마 |
-| **Health Check** | http://127.0.0.1:8000/api/v1/health/ | DB 연결 상태 확인 (인증 불필요) |
+| **Health Check** | http://127.0.0.1:8000/api/v1/health/ | DB / 레거시 DB / 캐시 연결 상태 확인 (인증 불필요) |
 
 ### 로컬 데모 계정 (`seed_demo` 생성)
 
@@ -278,31 +286,38 @@ docker compose up --build
 
 ---
 
-## Core 내장 핵심 모듈
+## Core 내장 핵심 모듈 (v1.1)
 
 | 모듈 | 주요 기능 |
 | --- | --- |
-| **`AuditLoggingMixin` / `audit.py`** | `CREATE`, `UPDATE`(필드별 before/after Diff), `DELETE`, `SOFT_DELETE`, `RESTORE`, `EXPORT`, `BULK_ACTION` 자동 기록. `password`, `secret`, `token`, `api_key` 등 민감 필드는 `***MASKED***` 자동 마스킹 |
-| **`SoftDeleteMixin` / `SoftDeleteAdminMixin`** | `is_deleted`, `deleted_at`, `soft_delete()`, `restore()` 제공. `all_objects.deleted()` / `alive()` 쿼리셋 헬퍼. Admin 필터(`Active` / `Deleted` / `All`) 및 일괄 복구 액션 지원 |
-| **`ExportMixin` / `export.py`** | `StreamingHttpResponse` 기반 대용량 안전 다운로드. CSV는 **UTF-8 BOM(`\ufeff`)** 을 포함해 한글 Microsoft Excel에서 깨짐 없이 바로 열림 |
-| **`LegacyTableSafeMixin`** | `show_full_result_count = False`, `list_per_page = 30`, `list_max_show_all = 200`으로 수백만 행 레거시 테이블에서도 풀스캔 `COUNT(*)` 지연 방지 |
-| **`SystemSetting`** | 재배포 없이 Admin/API에서 런타임 설정값(`STRING`, `INTEGER`, `BOOLEAN`, `JSON`) 관리 및 타입 변환 조회(`SystemSetting.get_value(key, default)`) |
-| **`DashboardRegistry`** | `core/` 수정 없이 도메인 앱에서 `register_kpi()` / `register_chart()`로 대시보드 카드와 Chart.js 차트를 동적 추가 |
-| **`core/rbac.py` + `sync_roles`** | `SuperAdmin`, `OperationsManager`, `CatalogEditor`, `CSViewer`, `Auditor` 5개 역할 프리셋을 멱등하게 동기화 |
-| **`AuditedModelViewSetMixin`** | DRF `ModelViewSet`에 감사 로그와 `created_by` / `updated_by` 자동 추적을 한 줄 상속으로 연결 |
+| **`AuditLoggingMixin` / `audit.py`** | `CREATE`, `UPDATE`(필드별 Diff), `DELETE`, `SOFT_DELETE`, `RESTORE`, `EXPORT`, `BULK_ACTION`, `SECURITY_BLOCK`, `AUTH_TOKEN` 자동 기록. 민감 필드 `***MASKED***` 마스킹 |
+| **`AdminIPAllowlistMiddleware`** | `ADMIN_ALLOWED_IPS`에 IP/CIDR 지정 시 `/admin/` 및 `/api/v1/` 접근 통제 (`/api/v1/health/` 예외 허용, 차단 시 `SECURITY_BLOCK` 감사 로그 기록) |
+| **`RequestContextMiddleware`** | `contextvars` 기반 Actor/IP/UA 추적 + 모든 응답에 **`X-Request-ID`** 상관관계 ID 부여(업스트림 헤더 검증 후 재사용) |
+| **`TokenObtainView` / `TokenRevokeView`** | Staff 관리자 전용 API 토큰 발급·폐기 (`ScopedRateThrottle` 적용, 감사 로그에 토큰 원문 미저장) |
+| **`SoftDeleteMixin` / `SoftDeleteAdminMixin`** | `is_deleted`, `deleted_at`, `soft_delete()`, `restore()`, `all_objects.deleted()`/`.alive()`. Admin 필터(`Active`/`Deleted`/`All`) 및 복구 지원 |
+| **`ExportMixin` / `export.py`** | `StreamingHttpResponse` + 한글 Excel **UTF-8 BOM** + **CSV Formula Injection(DDE) 방어**(`=`, `+`, `-`, `@`, `\t`, `\r` 자동 이스케이프) |
+| **`LegacyTableSafeMixin`** | `show_full_result_count = False`, `list_per_page = 30`, `list_max_show_all = 200`으로 대용량 레거시 테이블 지연 방지 |
+| **`SystemSetting` (캐시 내장)** | 타입 변환 조회(`get_value`) + 캐시(TTL 300s, `REDIS_URL` 설정 시 Redis) 및 `save()`/`delete()` 시 즉시 무효화 |
+| **`prune_audit_logs`** | 오래된 감사 로그 보관주기 관리 (`python manage.py prune_audit_logs --days 90 --dry-run`) |
+| **`DashboardRegistry`** | `core/` 수정 없이 도메인 앱에서 `register_kpi()` / `register_chart()`로 위젯 동적 등록 |
+| **`core/rbac.py` + `sync_roles`** | `SuperAdmin`, `OperationsManager`, `CatalogEditor`, `CSViewer`, `Auditor` 5개 역할 프리셋 멱등 동기화 |
+| **`AuditedModelViewSetMixin`** | DRF `ModelViewSet`에 감사 로그와 `created_by` / `updated_by` 자동 추적 연결 |
 
 ---
 
 ## REST API 엔드포인트
 
-> `/api/v1/health/`를 제외한 모든 API는 Django Staff 세션 인증(`IsAdminStaff`)이 필요합니다.
+> `/api/v1/health/`와 `/api/v1/core/auth/token/`을 제외한 모든 API는 Staff 세션 또는 `Authorization: Token <KEY>` 인증(`IsAdminStaff`)이 필요합니다.  
+> 기본 Rate Limit: `anon 30/min`, `user 120/min`, `auth_token 10/min` (`.env`에서 조정 가능)
 
 | Method | Endpoint | 설명 | 태그 |
 | --- | --- | --- | --- |
-| `GET` | `/api/v1/health/` | 서비스 및 DB 연결 헬스체크 (Public) | System |
+| `GET` | `/api/v1/health/` | 서비스·DB·레거시 DB·캐시 헬스체크 (Public) | System |
+| `POST` | `/api/v1/core/auth/token/` | Staff 관리자 API 토큰 발급 (Rate-limited) | Core |
+| `POST` | `/api/v1/core/auth/token/revoke/` | 호출자 API 토큰 즉시 폐기 | Core |
 | `GET` | `/api/v1/core/dashboard/summary/` | 등록된 전체 KPI, 차트, 시스템 상태 JSON | Core |
-| `GET` | `/api/v1/core/audit-logs/` | 감사 로그 조회 (필터/검색/정렬) | Core |
-| `GET/POST/PATCH/DELETE` | `/api/v1/core/settings/` | 런타임 시스템 설정 CRUD (감사 로그 자동 기록) | Core |
+| `GET` | `/api/v1/core/audit-logs/` | 불변 감사 로그 조회 (읽기 전용, 쓰기 405 차단) | Core |
+| `GET/POST/PATCH/DELETE` | `/api/v1/core/settings/` | 런타임 시스템 설정 CRUD (감사 로그 + 캐시 무효화) | Core |
 | `GET/POST/PATCH/DELETE` | `/api/v1/commerce/categories/` | 상품 카테고리 CRUD | Commerce |
 | `GET/POST/PATCH/DELETE` | `/api/v1/commerce/products/` | 상품 SKU CRUD | Commerce |
 | `GET/POST/PATCH/DELETE` | `/api/v1/commerce/orders/` | 주문 및 주문 상품 CRUD | Commerce |
@@ -312,20 +327,26 @@ docker compose up --build
 
 ---
 
-## 테스트 및 품질/이식성 검증
+## 테스트 · 보안 · 안정성 검증
 
 ```bash
-# 1. 단위 및 통합 테스트 (21개 케이스)
+# 1. 전체 테스트 (단위 + 통합 + 보안 + 안정성, 44개 케이스)
 pytest -v
 
 # 2. 코드 린트 및 스타일 검증
 ruff check .
 
-# 3. Django 시스템 체크
-python manage.py check
+# 3. 정적 보안 취약점 스캔 (Bandit)
+bandit -r config core apps -ll -q
 
-# 4. 아키텍처 분리 및 이식 안전성 자동 검증
-#    (core/ 내 apps/ import 금지, DB 라우터, migrate 잠금, 쿠키 격리)
+# 4. Django 시스템 & 배포 보안 체크 (경고 0건 목표)
+python manage.py check
+DJANGO_SETTINGS_MODULE=config.settings.production \
+  DJANGO_SECRET_KEY="$(python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())')" \
+  DJANGO_ALLOWED_HOSTS=admin.example.com \
+  python manage.py check --deploy --fail-level WARNING
+
+# 5. 아키텍처 분리 및 이식 안전성 자동 검증
 python manage.py check_portability
 ```
 

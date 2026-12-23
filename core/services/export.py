@@ -35,6 +35,26 @@ def _extract_attr(obj: Any, field_name: str) -> Any:
     return serialize_value(current)
 
 
+FORMULA_INJECTION_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def sanitize_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula injection (CSV/DDE) payloads.
+
+    Prepends a single quote to strings starting with formula control characters
+    so Microsoft Excel and Google Sheets treat them strictly as text.
+    """
+    if value is None:
+        return ""
+    if (
+        isinstance(value, str)
+        and value
+        and (value[0] in FORMULA_INJECTION_PREFIXES or value.lstrip()[:1] in ("=", "+", "-", "@"))
+    ):
+        return f"'{value}"
+    return value
+
+
 def export_queryset_to_csv(
     queryset: QuerySet,
     field_names: Iterable[str],
@@ -48,14 +68,14 @@ def export_queryset_to_csv(
     def row_stream() -> Iterator[str]:
         # UTF-8 BOM ensures Excel opens Korean characters cleanly without mojibake
         yield "\ufeff"
-        yield writer.writerow(fields)
+        yield writer.writerow([sanitize_csv_cell(f) for f in fields])
+        remaining = max_rows
         for obj in queryset.iterator(chunk_size=500):
-            nonlocal max_rows
-            if max_rows <= 0:
+            if remaining <= 0:
                 break
-            max_rows -= 1
-            row = [_extract_attr(obj, f) for f in fields]
-            yield writer.writerow(["" if v is None else v for v in row])
+            remaining -= 1
+            row = [sanitize_csv_cell(_extract_attr(obj, f)) for f in fields]
+            yield writer.writerow(row)
 
     response = StreamingHttpResponse(row_stream(), content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'

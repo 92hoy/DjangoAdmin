@@ -67,9 +67,24 @@ class Command(BaseCommand):
 
         # 5. Verify production secret key hygiene when DEBUG is False
         if not settings.DEBUG and (
-            settings.SECRET_KEY.startswith("dev-only-") or len(settings.SECRET_KEY) < 32
+            settings.SECRET_KEY.startswith("dev-only-") or len(settings.SECRET_KEY) < 50
         ):
-            errors.append("Insecure SECRET_KEY detected while DEBUG=False.")
+            errors.append("Insecure SECRET_KEY detected while DEBUG=False (requires 50+ random chars).")
+
+        # 6. Verify IP allowlist configuration status
+        allowed_ips = list(getattr(settings, "ADMIN_ALLOWED_IPS", []) or [])
+        if allowed_ips:
+            self.stdout.write(self.style.SUCCESS(f"[PASS] ADMIN_ALLOWED_IPS active ({len(allowed_ips)} entries)"))
+        elif not settings.DEBUG:
+            warnings.append("ADMIN_ALLOWED_IPS is empty; consider restricting admin/API access by IP/CIDR in production.")
+        else:
+            self.stdout.write(self.style.SUCCESS("[PASS] ADMIN_ALLOWED_IPS disabled in local/dev mode"))
+
+        # 7. Verify API token app is installed
+        if "rest_framework.authtoken" in settings.INSTALLED_APPS:
+            self.stdout.write(self.style.SUCCESS("[PASS] rest_framework.authtoken is installed"))
+        else:
+            warnings.append("rest_framework.authtoken is not in INSTALLED_APPS; token auth endpoints will fail.")
 
         for warning in warnings:
             self.stdout.write(self.style.WARNING(f"[WARN] {warning}"))

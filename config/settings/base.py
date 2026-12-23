@@ -20,6 +20,10 @@ env = environ.Env(
     ADMIN_SITE_TITLE=(str, "Portable Django Admin"),
     ADMIN_SITE_HEADER=(str, "Portable Admin Console"),
     ADMIN_SITE_SUBHEADER=(str, "Core & Multi-Domain Operations"),
+    ADMIN_ALLOWED_IPS=(list, []),
+    API_THROTTLE_ANON=(str, "30/min"),
+    API_THROTTLE_USER=(str, "120/min"),
+    API_THROTTLE_AUTH=(str, "10/min"),
     SESSION_COOKIE_NAME=(str, "portable_admin_sessionid"),
     CSRF_COOKIE_NAME=(str, "portable_admin_csrftoken"),
     LEGACY_DB_APPS=(list, []),
@@ -39,11 +43,12 @@ SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-only-insecure-secret-key-chan
 DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
 
-# Portable Admin URL & Cookie Isolation
+# Portable Admin URL, IP Allowlist & Cookie Isolation
 ADMIN_URL_PREFIX = env("ADMIN_URL_PREFIX").lstrip("/")
 if ADMIN_URL_PREFIX and not ADMIN_URL_PREFIX.endswith("/"):
     ADMIN_URL_PREFIX += "/"
 
+ADMIN_ALLOWED_IPS = [ip.strip() for ip in env("ADMIN_ALLOWED_IPS") if ip.strip()]
 SESSION_COOKIE_NAME = env("SESSION_COOKIE_NAME")
 CSRF_COOKIE_NAME = env("CSRF_COOKIE_NAME")
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
@@ -67,6 +72,7 @@ DJANGO_APPS = [
 
 THIRD_PARTY_APPS = [
     "rest_framework",
+    "rest_framework.authtoken",
     "django_filters",
     "drf_spectacular",
 ]
@@ -92,6 +98,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "core.middleware.RequestContextMiddleware",
+    "core.middleware.AdminIPAllowlistMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -131,6 +138,23 @@ LEGACY_DB_ALLOW_MIGRATE = env("LEGACY_DB_ALLOW_MIGRATE")
 
 DATABASE_ROUTERS = ["config.db_routers.DomainDatabaseRouter"]
 
+# Cache (in-memory locally; override via REDIS_URL in production)
+REDIS_URL = env("REDIS_URL", default="").strip()
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "portable-django-admin-cache",
+        }
+    }
+
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -164,10 +188,20 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
+        "rest_framework.authentication.TokenAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "core.api.permissions.IsAdminStaff",
     ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": env("API_THROTTLE_ANON"),
+        "user": env("API_THROTTLE_USER"),
+        "auth_token": env("API_THROTTLE_AUTH"),
+    },
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",

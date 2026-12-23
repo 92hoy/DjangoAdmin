@@ -10,6 +10,7 @@ import json
 from typing import Any
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import models
 from django.utils import timezone
 
@@ -123,6 +124,8 @@ class AdminAuditLog(models.Model):
         RESTORE = "RESTORE", "Restore"
         EXPORT = "EXPORT", "Export"
         BULK_ACTION = "BULK_ACTION", "Bulk Action"
+        SECURITY_BLOCK = "SECURITY_BLOCK", "Security Block"
+        AUTH_TOKEN = "AUTH_TOKEN", "API Token"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -170,6 +173,10 @@ class AdminAuditLog(models.Model):
 class SystemSetting(models.Model):
     """Runtime key-value configuration manageable from Admin without redeploying."""
 
+    CACHE_TTL_SECONDS = 300
+    _CACHE_PREFIX = "core:setting:"
+    _CACHE_MISS = object()
+
     class ValueType(models.TextChoices):
         STRING = "STRING", "String"
         INTEGER = "INTEGER", "Integer"
@@ -208,6 +215,25 @@ class SystemSetting(models.Model):
     def __str__(self) -> str:
         return f"{self.key} ({self.value_type})"
 
+    @classmethod
+    def _cache_key(cls, key: str) -> str:
+        return f"{cls._CACHE_PREFIX}{key}"
+
+    def save(self, *args, **kwargs):
+        # Invalidate cache for both previous key (on rename) and current key
+        if self.pk:
+            old_key = type(self).objects.filter(pk=self.pk).values_list("key", flat=True).first()
+            if old_key and old_key != self.key:
+                cache.delete(self._cache_key(old_key))
+        super().save(*args, **kwargs)
+        cache.delete(self._cache_key(self.key))
+
+    def delete(self, *args, **kwargs):
+        key = self.key
+        result = super().delete(*args, **kwargs)
+        cache.delete(self._cache_key(key))
+        return result
+
     def get_typed_value(self) -> Any:
         """Convert the raw text value into its declared Python type."""
         raw = self.value
@@ -221,9 +247,15 @@ class SystemSetting(models.Model):
 
     @classmethod
     def get_value(cls, key: str, default: Any = None) -> Any:
-        """Fetch a setting value by key with safe fallback and type coercion."""
+        """Fetch a setting value by key with caching, safe fallback, and type coercion."""
+        cache_key = cls._cache_key(key)
+        cached = cache.get(cache_key, cls._CACHE_MISS)
+        if cached is not cls._CACHE_MISS:
+            return cached
         try:
             setting = cls.objects.get(key=key)
-            return setting.get_typed_value()
+            value = setting.get_typed_value()
+            cache.set(cache_key, value, cls.CACHE_TTL_SECONDS)
+            return value
         except (cls.DoesNotExist, ValueError, json.JSONDecodeError):
             return default

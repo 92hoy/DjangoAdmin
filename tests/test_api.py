@@ -10,7 +10,7 @@ from core.models import AdminAuditLog
 def test_health_check_is_public(api_client):
     resp = api_client.get(reverse("health-check"))
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "database": "connected"}
+    assert resp.json() == {"status": "ok", "database": "connected", "cache": "ok"}
 
 
 @pytest.mark.django_db

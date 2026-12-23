@@ -134,3 +134,8 @@ def register_shop_widgets():
 | 비밀값 관리 | 퍼블릭/공유 저장소 유출 위험 | `.env` 커밋 금지, `production.py`에서 `DJANGO_SECRET_KEY` 필수 검증 |
 | 정적 파일 서빙 | 운영(`DEBUG=False`)에서 CSS/JS 누락 | `collectstatic` + `WhiteNoise` 기본 내장 |
 | 이식성 검증 자동화 | 리팩터링 중 `core/` → `apps/` 역방향 의존성 유입 방지 | CI/배포 전 `python manage.py check_portability` 실행 |
+| IP/CIDR 접근 제어 | 어드민·API가 외부 공용망에 무방비 노출될 위험 | `ADMIN_ALLOWED_IPS`에 사내/VPN CIDR 지정 (`/api/v1/health/` 자동 예외) |
+| CSV 수식 인젝션 | Excel에서 다운로드한 CSV 실행 시 수식(`=`, `+`, `-`, `@`) 악용 위험 | `export.py`의 `sanitize_csv_cell()`로 자동 이스케이프 |
+| API 브루트포스 방어 | 토큰 발급 엔드포인트 무차별 대입 시도 위험 | `API_THROTTLE_AUTH=10/min` + 실패 이력 `AUTH_TOKEN` 감사 로그 기록 |
+| 감사 로그 용량 관리 | 장기 운영 시 `core_adminauditlog` 테이블 비대화 | 정기 크론에서 `python manage.py prune_audit_logs --days 90` 실행 |
+| 운영 배포 점검 | HSTS/Cookie/Secret 설정 누락 | `manage.py check --deploy --fail-level WARNING` 및 `bandit -r config core apps -ll` 통과 확인 |

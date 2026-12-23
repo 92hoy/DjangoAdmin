@@ -24,6 +24,8 @@ ACTION_TONES: dict[str, str] = {
     AdminAuditLog.Action.RESTORE: "success",
     AdminAuditLog.Action.EXPORT: "neutral",
     AdminAuditLog.Action.BULK_ACTION: "warning",
+    AdminAuditLog.Action.SECURITY_BLOCK: "danger",
+    AdminAuditLog.Action.AUTH_TOKEN: "info",
 }
 
 
