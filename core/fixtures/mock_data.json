@@ -1,0 +1,1199 @@
+[
+{
+  "model": "core.systemsetting",
+  "pk": 1,
+  "fields": {
+    "key": "site.maintenance_mode",
+    "value": "false",
+    "value_type": "BOOLEAN",
+    "description": "Toggle global maintenance banner",
+    "is_public": true,
+    "updated_at": "2026-12-23T15:01:22.150Z",
+    "updated_by": 1
+  }
+},
+{
+  "model": "core.systemsetting",
+  "pk": 2,
+  "fields": {
+    "key": "site.support_email",
+    "value": "ops@example.local",
+    "value_type": "STRING",
+    "description": "Customer support email shown in UI",
+    "is_public": true,
+    "updated_at": "2026-12-23T15:01:22.165Z",
+    "updated_by": 1
+  }
+},
+{
+  "model": "core.systemsetting",
+  "pk": 3,
+  "fields": {
+    "key": "order.auto_cancel_hours",
+    "value": "48",
+    "value_type": "INTEGER",
+    "description": "Cancel unpaid orders after N hours",
+    "is_public": false,
+    "updated_at": "2026-12-23T15:01:22.178Z",
+    "updated_by": 1
+  }
+},
+{
+  "model": "core.systemsetting",
+  "pk": 4,
+  "fields": {
+    "key": "export.max_rows",
+    "value": "50000",
+    "value_type": "INTEGER",
+    "description": "Maximum rows allowed per CSV/JSON export",
+    "is_public": false,
+    "updated_at": "2026-12-23T15:01:22.192Z",
+    "updated_by": 1
+  }
+},
+{
+  "model": "core.systemsetting",
+  "pk": 5,
+  "fields": {
+    "key": "inventory.low_stock_threshold",
+    "value": "10",
+    "value_type": "INTEGER",
+    "description": "SKU count triggering low-stock alerts",
+    "is_public": false,
+    "updated_at": "2026-12-23T15:01:22.206Z",
+    "updated_by": 1
+  }
+},
+{
+  "model": "core.systemsetting",
+  "pk": 6,
+  "fields": {
+    "key": "feature.flags",
+    "value": "{\"bulk_export\": true, \"audit_diff_view\": true}",
+    "value_type": "JSON",
+    "description": "Feature toggle JSON map",
+    "is_public": false,
+    "updated_at": "2026-12-23T15:01:22.220Z",
+    "updated_by": 1
+  }
+},
+{
+  "model": "commerce.category",
+  "pk": 1,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.234Z",
+    "updated_at": "2026-12-23T15:01:22.234Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "name": "Electronics",
+    "slug": "electronics",
+    "parent": null,
+    "sort_order": 1,
+    "is_active": true
+  }
+},
+{
+  "model": "commerce.category",
+  "pk": 2,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.249Z",
+    "updated_at": "2026-12-23T15:01:22.249Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "name": "Peripherals",
+    "slug": "peripherals",
+    "parent": 1,
+    "sort_order": 2,
+    "is_active": true
+  }
+},
+{
+  "model": "commerce.category",
+  "pk": 3,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.265Z",
+    "updated_at": "2026-12-23T15:01:22.265Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "name": "Audio",
+    "slug": "audio",
+    "parent": 1,
+    "sort_order": 3,
+    "is_active": true
+  }
+},
+{
+  "model": "commerce.category",
+  "pk": 4,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.280Z",
+    "updated_at": "2026-12-23T15:01:22.280Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "name": "Office Furniture",
+    "slug": "office-furniture",
+    "parent": null,
+    "sort_order": 4,
+    "is_active": true
+  }
+},
+{
+  "model": "commerce.category",
+  "pk": 5,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.295Z",
+    "updated_at": "2026-12-23T15:01:22.295Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "name": "Accessories",
+    "slug": "accessories",
+    "parent": null,
+    "sort_order": 5,
+    "is_active": true
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 1,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.312Z",
+    "updated_at": "2026-12-23T15:01:22.312Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "ELC-KB-001",
+    "name": "Mechanical Keyboard Pro",
+    "category": 2,
+    "price": "149000.00",
+    "stock_quantity": 85,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: Mechanical Keyboard Pro"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 2,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.327Z",
+    "updated_at": "2026-12-23T15:01:22.327Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "ELC-MS-002",
+    "name": "Ergonomic Wireless Mouse",
+    "category": 2,
+    "price": "89000.00",
+    "stock_quantity": 42,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: Ergonomic Wireless Mouse"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 3,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.340Z",
+    "updated_at": "2026-12-23T15:01:22.340Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "ELC-MN-003",
+    "name": "32-inch 4K IPS Monitor",
+    "category": 1,
+    "price": "549000.00",
+    "stock_quantity": 8,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: 32-inch 4K IPS Monitor"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 4,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.354Z",
+    "updated_at": "2026-12-23T15:01:22.354Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "AUD-HP-004",
+    "name": "Noise Cancelling Headphones",
+    "category": 3,
+    "price": "329000.00",
+    "stock_quantity": 34,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: Noise Cancelling Headphones"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 5,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.367Z",
+    "updated_at": "2026-12-23T15:01:22.367Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "AUD-SP-005",
+    "name": "Studio Monitor Speakers",
+    "category": 3,
+    "price": "279000.00",
+    "stock_quantity": 6,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: Studio Monitor Speakers"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 6,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.381Z",
+    "updated_at": "2026-12-23T15:01:22.381Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "ELC-HB-006",
+    "name": "USB-C 10-in-1 Dock Hub",
+    "category": 5,
+    "price": "79000.00",
+    "stock_quantity": 120,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: USB-C 10-in-1 Dock Hub"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 7,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.394Z",
+    "updated_at": "2026-12-23T15:01:22.394Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "FUR-CH-007",
+    "name": "Mesh Ergonomic Office Chair",
+    "category": 4,
+    "price": "419000.00",
+    "stock_quantity": 15,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: Mesh Ergonomic Office Chair"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 8,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.408Z",
+    "updated_at": "2026-12-23T15:01:22.408Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "FUR-DK-008",
+    "name": "Dual-Motor Standing Desk",
+    "category": 4,
+    "price": "689000.00",
+    "stock_quantity": 4,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: Dual-Motor Standing Desk"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 9,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.421Z",
+    "updated_at": "2026-12-23T15:01:22.421Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "ACC-ST-009",
+    "name": "Aluminum Laptop Stand",
+    "category": 5,
+    "price": "45000.00",
+    "stock_quantity": 95,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: Aluminum Laptop Stand"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 10,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.434Z",
+    "updated_at": "2026-12-23T15:01:22.434Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "ACC-WC-010",
+    "name": "4K Auto-Focus Webcam",
+    "category": 2,
+    "price": "119000.00",
+    "stock_quantity": 0,
+    "status": "OUT_OF_STOCK",
+    "description": "Sample catalog item: 4K Auto-Focus Webcam"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 11,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.448Z",
+    "updated_at": "2026-12-23T15:01:22.448Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "ACC-MP-011",
+    "name": "Extended Felt Desk Mat",
+    "category": 5,
+    "price": "32000.00",
+    "stock_quantity": 64,
+    "status": "DRAFT",
+    "description": "Sample catalog item: Extended Felt Desk Mat"
+  }
+},
+{
+  "model": "commerce.product",
+  "pk": 12,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.461Z",
+    "updated_at": "2026-12-23T15:01:22.461Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "sku": "ACC-CB-012",
+    "name": "Braided USB-C Cable 2m",
+    "category": 5,
+    "price": "19000.00",
+    "stock_quantity": 210,
+    "status": "ACTIVE",
+    "description": "Sample catalog item: Braided USB-C Cable 2m"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 1,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.474Z",
+    "updated_at": "2026-12-23T15:01:22.474Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0001",
+    "customer_name": "Jiwon Kim",
+    "customer_email": "jiwon.kim@example.local",
+    "status": "DELIVERED",
+    "total_amount": "238000.00",
+    "ordered_at": "2026-12-17T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 2,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.528Z",
+    "updated_at": "2026-12-23T15:01:22.528Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0002",
+    "customer_name": "Hyunwoo Lee",
+    "customer_email": "hyunwoo@example.local",
+    "status": "DELIVERED",
+    "total_amount": "628000.00",
+    "ordered_at": "2026-12-18T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 3,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.580Z",
+    "updated_at": "2026-12-23T15:01:22.580Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0003",
+    "customer_name": "Minji Park",
+    "customer_email": "minji.park@example.local",
+    "status": "SHIPPING",
+    "total_amount": "367000.00",
+    "ordered_at": "2026-12-19T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 4,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.631Z",
+    "updated_at": "2026-12-23T15:01:22.631Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0004",
+    "customer_name": "Seojun Choi",
+    "customer_email": "seojun@example.local",
+    "status": "SHIPPING",
+    "total_amount": "419000.00",
+    "ordered_at": "2026-12-20T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 5,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.672Z",
+    "updated_at": "2026-12-23T15:01:22.672Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0005",
+    "customer_name": "Yuna Jung",
+    "customer_email": "yuna.jung@example.local",
+    "status": "PAID",
+    "total_amount": "734000.00",
+    "ordered_at": "2026-12-21T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 6,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.724Z",
+    "updated_at": "2026-12-23T15:01:22.725Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0006",
+    "customer_name": "Doyoon Kang",
+    "customer_email": "doyoon@example.local",
+    "status": "PAID",
+    "total_amount": "577000.00",
+    "ordered_at": "2026-12-21T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 7,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.772Z",
+    "updated_at": "2026-12-23T15:01:22.772Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0007",
+    "customer_name": "Sumin Han",
+    "customer_email": "sumin.han@example.local",
+    "status": "PENDING",
+    "total_amount": "257000.00",
+    "ordered_at": "2026-12-22T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 8,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.825Z",
+    "updated_at": "2026-12-23T15:01:22.825Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0008",
+    "customer_name": "Taeho Yoon",
+    "customer_email": "taeho@example.local",
+    "status": "PENDING",
+    "total_amount": "329000.00",
+    "ordered_at": "2026-12-22T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 9,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.860Z",
+    "updated_at": "2026-12-23T15:01:22.860Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0009",
+    "customer_name": "Haeun Song",
+    "customer_email": "haeun@example.local",
+    "status": "DELIVERED",
+    "total_amount": "968000.00",
+    "ordered_at": "2026-12-16T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.order",
+  "pk": 10,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.908Z",
+    "updated_at": "2026-12-23T15:01:22.908Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "order_number": "ORD-20261223-0010",
+    "customer_name": "Jaewoo Lim",
+    "customer_email": "jaewoo@example.local",
+    "status": "CANCELLED",
+    "total_amount": "119000.00",
+    "ordered_at": "2026-12-15T15:01:22.473Z"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 1,
+  "fields": {
+    "order": 1,
+    "product": 1,
+    "quantity": 1,
+    "unit_price": "149000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 2,
+  "fields": {
+    "order": 1,
+    "product": 2,
+    "quantity": 1,
+    "unit_price": "89000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 3,
+  "fields": {
+    "order": 2,
+    "product": 3,
+    "quantity": 1,
+    "unit_price": "549000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 4,
+  "fields": {
+    "order": 2,
+    "product": 6,
+    "quantity": 1,
+    "unit_price": "79000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 5,
+  "fields": {
+    "order": 3,
+    "product": 4,
+    "quantity": 1,
+    "unit_price": "329000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 6,
+  "fields": {
+    "order": 3,
+    "product": 12,
+    "quantity": 2,
+    "unit_price": "19000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 7,
+  "fields": {
+    "order": 4,
+    "product": 7,
+    "quantity": 1,
+    "unit_price": "419000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 8,
+  "fields": {
+    "order": 5,
+    "product": 8,
+    "quantity": 1,
+    "unit_price": "689000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 9,
+  "fields": {
+    "order": 5,
+    "product": 9,
+    "quantity": 1,
+    "unit_price": "45000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 10,
+  "fields": {
+    "order": 6,
+    "product": 1,
+    "quantity": 2,
+    "unit_price": "149000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 11,
+  "fields": {
+    "order": 6,
+    "product": 5,
+    "quantity": 1,
+    "unit_price": "279000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 12,
+  "fields": {
+    "order": 7,
+    "product": 2,
+    "quantity": 2,
+    "unit_price": "89000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 13,
+  "fields": {
+    "order": 7,
+    "product": 6,
+    "quantity": 1,
+    "unit_price": "79000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 14,
+  "fields": {
+    "order": 8,
+    "product": 4,
+    "quantity": 1,
+    "unit_price": "329000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 15,
+  "fields": {
+    "order": 9,
+    "product": 3,
+    "quantity": 1,
+    "unit_price": "549000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 16,
+  "fields": {
+    "order": 9,
+    "product": 7,
+    "quantity": 1,
+    "unit_price": "419000.00"
+  }
+},
+{
+  "model": "commerce.orderitem",
+  "pk": 17,
+  "fields": {
+    "order": 10,
+    "product": 10,
+    "quantity": 1,
+    "unit_price": "119000.00"
+  }
+},
+{
+  "model": "erp.supplier",
+  "pk": 1,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.948Z",
+    "updated_at": "2026-12-23T15:01:22.948Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "code": "SUP-001",
+    "name": "Hansol Components",
+    "contact_name": "Daehyun Seo",
+    "contact_email": "sales@hansol-comp.local",
+    "phone": "02-555-0101",
+    "status": "ACTIVE"
+  }
+},
+{
+  "model": "erp.supplier",
+  "pk": 2,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.961Z",
+    "updated_at": "2026-12-23T15:01:22.961Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "code": "SUP-002",
+    "name": "K-Audio Manufacturing",
+    "contact_name": "Jiyeon Moon",
+    "contact_email": "orders@kaudio.local",
+    "phone": "031-555-0192",
+    "status": "ACTIVE"
+  }
+},
+{
+  "model": "erp.supplier",
+  "pk": 3,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.976Z",
+    "updated_at": "2026-12-23T15:01:22.976Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "code": "SUP-003",
+    "name": "Seoul Ergo Works",
+    "contact_name": "Minseok Oh",
+    "contact_email": "biz@seoulergo.local",
+    "phone": "02-555-0148",
+    "status": "ACTIVE"
+  }
+},
+{
+  "model": "erp.supplier",
+  "pk": 4,
+  "fields": {
+    "created_at": "2026-12-23T15:01:22.989Z",
+    "updated_at": "2026-12-23T15:01:22.989Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "code": "SUP-004",
+    "name": "Pacific Cables Ltd",
+    "contact_name": "Subin Bae",
+    "contact_email": "export@paccables.local",
+    "phone": "051-555-0177",
+    "status": "ACTIVE"
+  }
+},
+{
+  "model": "erp.supplier",
+  "pk": 5,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.002Z",
+    "updated_at": "2026-12-23T15:01:23.002Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "code": "SUP-005",
+    "name": "Legacy Optics Co",
+    "contact_name": "Hojin Ryu",
+    "contact_email": "support@legacyopt.local",
+    "phone": "032-555-0115",
+    "status": "SUSPENDED"
+  }
+},
+{
+  "model": "erp.warehouse",
+  "pk": 1,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.015Z",
+    "updated_at": "2026-12-23T15:01:23.015Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "code": "WH-SEOUL",
+    "name": "Seoul Gangnam Hub",
+    "location": "Seoul, Gangnam-gu",
+    "capacity": 2500,
+    "is_active": true
+  }
+},
+{
+  "model": "erp.warehouse",
+  "pk": 2,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.033Z",
+    "updated_at": "2026-12-23T15:01:23.033Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "code": "WH-INCHEON",
+    "name": "Incheon Port Logistics",
+    "location": "Incheon, Yeonsu-gu",
+    "capacity": 8000,
+    "is_active": true
+  }
+},
+{
+  "model": "erp.warehouse",
+  "pk": 3,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.046Z",
+    "updated_at": "2026-12-23T15:01:23.046Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "code": "WH-BUSAN",
+    "name": "Busan South Depot",
+    "location": "Busan, Gangseo-gu",
+    "capacity": 4500,
+    "is_active": true
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 1,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.059Z",
+    "updated_at": "2026-12-23T15:01:23.059Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0001",
+    "warehouse": 2,
+    "supplier": 1,
+    "sku": "ELC-KB-001",
+    "tx_type": "INBOUND",
+    "quantity": 150,
+    "unit_cost": "78000.00",
+    "memo": "Seeded inbound movement for ELC-KB-001",
+    "transacted_at": "2026-12-23T15:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 2,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.072Z",
+    "updated_at": "2026-12-23T15:01:23.072Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0002",
+    "warehouse": 1,
+    "supplier": 1,
+    "sku": "ELC-MS-002",
+    "tx_type": "INBOUND",
+    "quantity": 80,
+    "unit_cost": "44000.00",
+    "memo": "Seeded inbound movement for ELC-MS-002",
+    "transacted_at": "2026-12-23T05:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 3,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.085Z",
+    "updated_at": "2026-12-23T15:01:23.085Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0003",
+    "warehouse": 2,
+    "supplier": 2,
+    "sku": "AUD-HP-004",
+    "tx_type": "INBOUND",
+    "quantity": 60,
+    "unit_cost": "182000.00",
+    "memo": "Seeded inbound movement for AUD-HP-004",
+    "transacted_at": "2026-12-22T19:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 4,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.097Z",
+    "updated_at": "2026-12-23T15:01:23.097Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0004",
+    "warehouse": 3,
+    "supplier": 3,
+    "sku": "FUR-CH-007",
+    "tx_type": "INBOUND",
+    "quantity": 35,
+    "unit_cost": "245000.00",
+    "memo": "Seeded inbound movement for FUR-CH-007",
+    "transacted_at": "2026-12-22T09:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 5,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.109Z",
+    "updated_at": "2026-12-23T15:01:23.109Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0005",
+    "warehouse": 1,
+    "supplier": 4,
+    "sku": "ACC-CB-012",
+    "tx_type": "INBOUND",
+    "quantity": 300,
+    "unit_cost": "6500.00",
+    "memo": "Seeded inbound movement for ACC-CB-012",
+    "transacted_at": "2026-12-21T23:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 6,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.122Z",
+    "updated_at": "2026-12-23T15:01:23.122Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0006",
+    "warehouse": 1,
+    "supplier": null,
+    "sku": "ELC-KB-001",
+    "tx_type": "OUTBOUND",
+    "quantity": -65,
+    "unit_cost": "78000.00",
+    "memo": "Seeded outbound movement for ELC-KB-001",
+    "transacted_at": "2026-12-21T13:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 7,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.135Z",
+    "updated_at": "2026-12-23T15:01:23.135Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0007",
+    "warehouse": 2,
+    "supplier": null,
+    "sku": "AUD-HP-004",
+    "tx_type": "OUTBOUND",
+    "quantity": -26,
+    "unit_cost": "182000.00",
+    "memo": "Seeded outbound movement for AUD-HP-004",
+    "transacted_at": "2026-12-21T03:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 8,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.148Z",
+    "updated_at": "2026-12-23T15:01:23.148Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0008",
+    "warehouse": 3,
+    "supplier": null,
+    "sku": "FUR-CH-007",
+    "tx_type": "OUTBOUND",
+    "quantity": -20,
+    "unit_cost": "245000.00",
+    "memo": "Seeded outbound movement for FUR-CH-007",
+    "transacted_at": "2026-12-20T17:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 9,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.160Z",
+    "updated_at": "2026-12-23T15:01:23.160Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0009",
+    "warehouse": 1,
+    "supplier": null,
+    "sku": "ELC-MS-002",
+    "tx_type": "OUTBOUND",
+    "quantity": -38,
+    "unit_cost": "44000.00",
+    "memo": "Seeded outbound movement for ELC-MS-002",
+    "transacted_at": "2026-12-20T07:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 10,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.172Z",
+    "updated_at": "2026-12-23T15:01:23.172Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0010",
+    "warehouse": 2,
+    "supplier": null,
+    "sku": "ELC-MN-003",
+    "tx_type": "ADJUSTMENT",
+    "quantity": -2,
+    "unit_cost": "320000.00",
+    "memo": "Seeded adjustment movement for ELC-MN-003",
+    "transacted_at": "2026-12-19T21:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 11,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.186Z",
+    "updated_at": "2026-12-23T15:01:23.186Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0011",
+    "warehouse": 1,
+    "supplier": null,
+    "sku": "ACC-CB-012",
+    "tx_type": "OUTBOUND",
+    "quantity": -90,
+    "unit_cost": "6500.00",
+    "memo": "Seeded outbound movement for ACC-CB-012",
+    "transacted_at": "2026-12-19T11:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 12,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.200Z",
+    "updated_at": "2026-12-23T15:01:23.200Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0012",
+    "warehouse": 2,
+    "supplier": 2,
+    "sku": "AUD-SP-005",
+    "tx_type": "INBOUND",
+    "quantity": 20,
+    "unit_cost": "145000.00",
+    "memo": "Seeded inbound movement for AUD-SP-005",
+    "transacted_at": "2026-12-19T01:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 13,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.215Z",
+    "updated_at": "2026-12-23T15:01:23.215Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0013",
+    "warehouse": 2,
+    "supplier": null,
+    "sku": "AUD-SP-005",
+    "tx_type": "OUTBOUND",
+    "quantity": -14,
+    "unit_cost": "145000.00",
+    "memo": "Seeded outbound movement for AUD-SP-005",
+    "transacted_at": "2026-12-18T15:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 14,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.229Z",
+    "updated_at": "2026-12-23T15:01:23.229Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0014",
+    "warehouse": 3,
+    "supplier": 3,
+    "sku": "FUR-DK-008",
+    "tx_type": "INBOUND",
+    "quantity": 12,
+    "unit_cost": "410000.00",
+    "memo": "Seeded inbound movement for FUR-DK-008",
+    "transacted_at": "2026-12-18T05:01:23.057Z"
+  }
+},
+{
+  "model": "erp.inventorytransaction",
+  "pk": 15,
+  "fields": {
+    "created_at": "2026-12-23T15:01:23.241Z",
+    "updated_at": "2026-12-23T15:01:23.241Z",
+    "is_deleted": false,
+    "deleted_at": null,
+    "created_by": 1,
+    "updated_by": 1,
+    "reference_no": "TX-20261223-0015",
+    "warehouse": 3,
+    "supplier": null,
+    "sku": "FUR-DK-008",
+    "tx_type": "ADJUSTMENT",
+    "quantity": -8,
+    "unit_cost": "410000.00",
+    "memo": "Seeded adjustment movement for FUR-DK-008",
+    "transacted_at": "2026-12-17T19:01:23.057Z"
+  }
+}
+]

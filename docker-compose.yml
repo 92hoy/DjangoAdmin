@@ -1,0 +1,18 @@
+services:
+  web:
+    build: .
+    container_name: portable-django-admin
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.example
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.local
+      - DATABASE_URL=sqlite:///db.sqlite3
+    volumes:
+      - .:/app
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py sync_roles &&
+             python manage.py seed_demo &&
+             python manage.py runserver 0.0.0.0:8000"

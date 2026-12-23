@@ -1,0 +1,7 @@
+Django>=5.1,<5.2
+django-unfold>=0.96.0
+djangorestframework>=3.17.0
+django-filter>=25.1
+drf-spectacular>=0.30.0
+django-environ>=0.14.0
+whitenoise>=6.12.0

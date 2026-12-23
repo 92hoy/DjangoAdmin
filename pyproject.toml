@@ -1,0 +1,45 @@
+[project]
+name = "portable-django-admin"
+version = "1.0.0"
+description = "Highly portable and extensible Django Admin starter kit with decoupled Core and Domain Apps"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.1,<5.2",
+    "django-unfold>=0.96.0",
+    "djangorestframework>=3.17.0",
+    "django-filter>=25.1",
+    "drf-spectacular>=0.30.0",
+    "django-environ>=0.14.0",
+    "whitenoise>=6.12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0",
+    "pytest-django>=4.12",
+    "ruff>=0.15",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.local"
+python_files = ["test_*.py", "*_test.py"]
+addopts = "-q --tb=short"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+exclude = [
+    ".venv",
+    "*/migrations/*",
+    "staticfiles",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"config/settings/*.py" = ["F403", "F405"]
+"tests/*.py" = ["S101"]
