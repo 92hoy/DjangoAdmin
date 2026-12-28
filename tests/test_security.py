@@ -74,9 +74,16 @@ def test_admin_ip_allowlist_blocks_unauthorized_and_allows_cidr_and_health(setti
     resp_cidr = client.get(reverse("admin:index"), REMOTE_ADDR="10.20.42.9")
     assert resp_cidr.status_code in (200, 302)
 
-    # Allowed exact IP via X-Forwarded-For passes middleware
-    resp_xff = client.get(reverse("admin:index"), HTTP_X_FORWARDED_FOR="203.0.113.5, 10.0.0.1")
-    assert resp_xff.status_code in (200, 302)
+    # X-Forwarded-For is client-controlled, so it is ignored unless a proxy is declared
+    spoofed = {"HTTP_X_FORWARDED_FOR": "203.0.113.5", "REMOTE_ADDR": "198.51.100.77"}
+    assert client.get(reverse("admin:index"), **spoofed).status_code == 403
+
+    # Behind one proxy only the entry appended by that proxy counts
+    settings.TRUSTED_PROXY_COUNT = 1
+    spoofed["HTTP_X_FORWARDED_FOR"] = "203.0.113.5, 198.51.100.77"
+    assert client.get(reverse("admin:index"), **spoofed).status_code == 403
+    allowed = {"HTTP_X_FORWARDED_FOR": "1.2.3.4, 203.0.113.5:51234", "REMOTE_ADDR": "10.0.0.1"}
+    assert client.get(reverse("admin:index"), **allowed).status_code in (200, 302)
 
 
 @pytest.mark.django_db

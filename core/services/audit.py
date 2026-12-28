@@ -10,26 +10,17 @@ from uuid import UUID
 from django.db import models
 
 from core.middleware import get_current_context
-from core.models import AdminAuditLog
-
-SENSITIVE_FIELD_KEYWORDS = {
-    "password",
-    "secret",
-    "token",
-    "api_key",
-    "apikey",
-    "access_key",
-    "private_key",
-    "credential",
-}
+from core.models import AdminAuditLog, is_sensitive_field
 
 MASKED_VALUE = "***MASKED***"
 
 
-def is_sensitive_field(field_name: str) -> bool:
-    """Return True if a field name may hold secrets or credentials."""
-    lowered = field_name.lower()
-    return any(keyword in lowered for keyword in SENSITIVE_FIELD_KEYWORDS)
+def is_masked(instance: Any, field_name: str) -> bool:
+    """Combine name-based masking with the model's optional `get_masked_fields()` hook."""
+    if is_sensitive_field(field_name):
+        return True
+    hook = getattr(instance, "get_masked_fields", None)
+    return hook is not None and field_name in hook()
 
 
 def serialize_value(value: Any) -> Any:
@@ -57,7 +48,7 @@ def snapshot_model_instance(instance: models.Model) -> dict[str, Any]:
     for field in instance._meta.concrete_fields:
         name = field.name
         value = getattr(instance, field.attname, None)
-        data[name] = MASKED_VALUE if is_sensitive_field(name) else serialize_value(value)
+        data[name] = MASKED_VALUE if is_masked(instance, name) else serialize_value(value)
     return data
 
 
@@ -107,7 +98,7 @@ def record_audit_log(
     resolved_ip = ip_address if ip_address is not None else ctx.ip_address
     resolved_ua = user_agent if user_agent is not None else ctx.user_agent
 
-    actor_username = getattr(resolved_actor, "username", "") if resolved_actor else ""
+    actor_username = resolved_actor.get_username()[:150] if resolved_actor else ""
 
     return AdminAuditLog.objects.create(
         actor=resolved_actor,

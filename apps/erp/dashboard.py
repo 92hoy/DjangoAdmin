@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.db.models import Sum
+from django.urls import reverse
 
 from core.admin.site import dashboard_registry
 
@@ -22,7 +23,8 @@ def _erp_kpis() -> list[dict[str, Any]]:
             "badge": "ERP",
             "tone": "success",
             "icon": "local_shipping",
-            "url": "/admin/erp/supplier/",
+            "url": reverse("admin:erp_supplier_changelist"),
+            "permission": "erp.view_supplier",
         },
         {
             "title": "Fulfillment Warehouses",
@@ -31,7 +33,8 @@ def _erp_kpis() -> list[dict[str, Any]]:
             "badge": "ERP",
             "tone": "info",
             "icon": "warehouse",
-            "url": "/admin/erp/warehouse/",
+            "url": reverse("admin:erp_warehouse_changelist"),
+            "permission": "erp.view_warehouse",
         },
     ]
 
@@ -48,6 +51,7 @@ def _erp_charts() -> list[dict[str, Any]]:
             "id": "erp-inventory-flow",
             "title": "Inventory Volume by Type",
             "type": "bar",
+            "permission": "erp.view_inventorytransaction",
             "labels": ["Inbound", "Outbound", "Adjustment"],
             "datasets": [
                 {

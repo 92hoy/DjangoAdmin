@@ -6,7 +6,11 @@ records and attaches matching permissions across all installed apps.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+
+# Expands to every installed domain app (see `core.domains`), so newly attached apps
+# receive role permissions without editing this file.
+DOMAIN = "@domain"
 
 
 @dataclass(frozen=True)
@@ -15,6 +19,7 @@ class RolePreset:
     description: str
     # List of (app_label, action_prefix) where action_prefix can be
     # "view", "add", "change", "delete", or "*" for all actions on that app.
+    # app_label may be "*" (everything) or DOMAIN (all domain apps).
     rules: tuple[tuple[str, str], ...]
 
 
@@ -26,30 +31,21 @@ ROLE_PRESETS: tuple[RolePreset, ...] = (
     ),
     RolePreset(
         name="OperationsManager",
-        description="Manage day-to-day commerce/ERP operations and read audit logs/settings.",
+        description="Manage day-to-day domain operations and read audit logs/settings.",
         rules=(
-            ("commerce", "*"),
-            ("erp", "*"),
+            (DOMAIN, "*"),
             ("core", "view"),
         ),
     ),
     RolePreset(
         name="CatalogEditor",
-        description="Create and update catalog products/categories without deleting orders.",
-        rules=(
-            ("commerce", "view"),
-            ("commerce", "add"),
-            ("commerce", "change"),
-            ("erp", "view"),
-        ),
+        description="Read domain data; apps grant add/change via `register_role_rules`.",
+        rules=((DOMAIN, "view"),),
     ),
     RolePreset(
         name="CSViewer",
         description="Read-only access for customer support inquiries.",
-        rules=(
-            ("commerce", "view"),
-            ("erp", "view"),
-        ),
+        rules=((DOMAIN, "view"),),
     ),
     RolePreset(
         name="Auditor",
@@ -57,8 +53,28 @@ ROLE_PRESETS: tuple[RolePreset, ...] = (
         rules=(
             ("core", "view"),
             ("auth", "view"),
-            ("commerce", "view"),
-            ("erp", "view"),
+            (DOMAIN, "view"),
         ),
     ),
 )
+
+_extra_rules: dict[str, dict[str, tuple[tuple[str, str], ...]]] = {}
+
+
+def register_role_rules(key: str, role_name: str, rules: tuple[tuple[str, str], ...]) -> None:
+    """Let a domain app widen an existing role from its own `AppConfig.ready()`."""
+    if role_name not in {preset.name for preset in ROLE_PRESETS}:
+        raise ValueError(f"Unknown role preset: {role_name}")
+    _extra_rules.setdefault(role_name, {})[key] = rules
+
+
+def get_role_presets() -> tuple[RolePreset, ...]:
+    """Return presets merged with the rules registered by domain apps."""
+    return tuple(
+        replace(
+            preset,
+            rules=preset.rules
+            + tuple(rule for rules in _extra_rules.get(preset.name, {}).values() for rule in rules),
+        )
+        for preset in ROLE_PRESETS
+    )

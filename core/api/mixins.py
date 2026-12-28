@@ -2,28 +2,27 @@
 
 from __future__ import annotations
 
+from core.api.permissions import StaffModelPermissions
 from core.models import AdminAuditLog
 from core.services.audit import (
     compute_model_diff,
     record_audit_log,
     snapshot_model_instance,
 )
+from core.services.tracking import tracking_values
 
 
 class AuditedModelViewSetMixin:
-    """Attach immutable audit logging to any DRF ModelViewSet."""
+    """Attach model permissions and immutable audit logging to any DRF ModelViewSet."""
 
-    def _audit_actor_kwargs(self, model_cls, is_create: bool) -> dict:
-        field_names = {f.name for f in model_cls._meta.fields}
-        kwargs: dict = {}
-        if is_create and "created_by" in field_names:
-            kwargs["created_by"] = self.request.user
-        if "updated_by" in field_names:
-            kwargs["updated_by"] = self.request.user
-        return kwargs
+    permission_classes = [StaffModelPermissions]
+
+    def _tracking_kwargs(self, serializer, is_create: bool) -> dict:
+        values = tracking_values(serializer.Meta.model, self.request.user, is_create=is_create)
+        return {k: v for k, v in values.items() if k not in serializer.validated_data}
 
     def perform_create(self, serializer):
-        kwargs = self._audit_actor_kwargs(serializer.Meta.model, is_create=True)
+        kwargs = self._tracking_kwargs(serializer, is_create=True)
         instance = serializer.save(**kwargs)
         record_audit_log(
             action=AdminAuditLog.Action.CREATE,
@@ -37,7 +36,7 @@ class AuditedModelViewSetMixin:
 
     def perform_update(self, serializer):
         before = snapshot_model_instance(serializer.instance)
-        kwargs = self._audit_actor_kwargs(serializer.Meta.model, is_create=False)
+        kwargs = self._tracking_kwargs(serializer, is_create=False)
         instance = serializer.save(**kwargs)
         after = snapshot_model_instance(instance)
         record_audit_log(

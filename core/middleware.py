@@ -9,6 +9,7 @@ from __future__ import annotations
 import ipaddress
 import logging
 import re
+from contextlib import suppress
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
@@ -16,6 +17,7 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.http import HttpResponseForbidden, JsonResponse
+from django.urls import NoReverseMatch, reverse
 
 logger = logging.getLogger(__name__)
 
@@ -41,13 +43,33 @@ def get_current_context() -> RequestContext:
     return _request_context.get() or RequestContext()
 
 
+def _parse_ip(raw: str) -> str | None:
+    """Normalize an address (dropping ports and IPv4-mapped prefixes), or None if invalid."""
+    candidate = raw.strip()
+    if candidate.startswith("["):
+        candidate = candidate[1:].split("]")[0]
+    elif candidate.count(":") == 1:
+        candidate = candidate.split(":")[0]
+    try:
+        address = ipaddress.ip_address(candidate)
+    except ValueError:
+        return None
+    return str(getattr(address, "ipv4_mapped", None) or address)
+
+
 def extract_client_ip(request) -> str | None:
-    """Extract client IP address safely considering reverse proxies."""
-    forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    remote_addr = request.META.get("REMOTE_ADDR")
-    return remote_addr.strip() if remote_addr else None
+    """Return the client IP, trusting `X-Forwarded-For` only as far as configured.
+
+    Clients can send any `X-Forwarded-For` they like and each proxy appends the address
+    it saw, so only the last `TRUSTED_PROXY_COUNT` entries are trustworthy. With the
+    default of 0 the header is ignored.
+    """
+    proxy_count = int(getattr(settings, "TRUSTED_PROXY_COUNT", 0) or 0)
+    if proxy_count > 0:
+        hops = [hop for hop in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",") if hop.strip()]
+        if len(hops) >= proxy_count:
+            return _parse_ip(hops[-proxy_count])
+    return _parse_ip(request.META.get("REMOTE_ADDR", ""))
 
 
 def resolve_request_id(request) -> str:
@@ -109,11 +131,25 @@ class RequestContextMiddleware:
 class AdminIPAllowlistMiddleware:
     """Optionally restrict Admin UI and API access to specific IPs or CIDR ranges.
 
-    Disabled when `settings.ADMIN_ALLOWED_IPS` is empty. `/api/v1/health/` is always
-    exempt so load balancer and container orchestrator probes keep working.
+    Disabled when `settings.ADMIN_ALLOWED_IPS` is empty. Admin and Core API routes are
+    always covered; `settings.ADMIN_IP_PROTECTED_PREFIXES` adds more. The health check
+    is exempt so load balancer and container orchestrator probes keep working.
     """
 
-    HEALTH_CHECK_PATH = "/api/v1/health/"
+    @staticmethod
+    def _protected_prefixes() -> tuple[str, ...]:
+        prefixes = [reverse("admin:index"), *getattr(settings, "ADMIN_IP_PROTECTED_PREFIXES", [])]
+        # The Core API is optional in host projects
+        with suppress(NoReverseMatch):
+            prefixes.append(reverse("auth-token-obtain").removesuffix("auth/token/"))
+        return tuple(prefixes)
+
+    @staticmethod
+    def _is_health_check(path: str) -> bool:
+        try:
+            return path == reverse("health-check")
+        except NoReverseMatch:
+            return False
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -124,12 +160,7 @@ class AdminIPAllowlistMiddleware:
             return self.get_response(request)
 
         path = request.path
-        if path == self.HEALTH_CHECK_PATH:
-            return self.get_response(request)
-
-        admin_prefix = f"/{settings.ADMIN_URL_PREFIX.lstrip('/')}"
-        protected = path.startswith(admin_prefix) or path.startswith("/api/v1/")
-        if not protected:
+        if self._is_health_check(path) or not path.startswith(self._protected_prefixes()):
             return self.get_response(request)
 
         client_ip = extract_client_ip(request)
@@ -155,7 +186,7 @@ class AdminIPAllowlistMiddleware:
         except Exception:
             logger.exception("Failed to write SECURITY_BLOCK audit log")
 
-        if path.startswith("/api/"):
+        if not path.startswith(reverse("admin:index")):
             return JsonResponse(
                 {"detail": "Access denied: client IP is not allowed."},
                 status=403,

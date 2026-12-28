@@ -10,7 +10,7 @@ from typing import Any
 from django.db.models import QuerySet
 from django.http import StreamingHttpResponse
 
-from core.services.audit import is_sensitive_field, serialize_value
+from core.services.audit import MASKED_VALUE, is_masked, serialize_value
 
 
 class _Echo:
@@ -22,13 +22,12 @@ class _Echo:
 
 def _extract_attr(obj: Any, field_name: str) -> Any:
     """Resolve simple attributes, dotted relations, or zero-arg callables."""
-    if is_sensitive_field(field_name):
-        return "***MASKED***"
-
     current = obj
     for part in field_name.split("."):
         if current is None:
             return ""
+        if is_masked(current, part):
+            return MASKED_VALUE
         current = getattr(current, part, "")
         if callable(current):
             current = current()

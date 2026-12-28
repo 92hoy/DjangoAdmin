@@ -5,10 +5,10 @@
 **어떤 쇼핑몰 · 상품 페이지 · ERP에도 최소 공수로 붙일 수 있도록 설계된 이식성/확장성 중심 Django Admin 스타터 킷**
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Django](https://img.shields.io/badge/Django-5.1-092E20?logo=django&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2%20LTS-092E20?logo=django&logoColor=white)
 ![Django Unfold](https://img.shields.io/badge/UI-Django%20Unfold-4F46E5)
 ![DRF](https://img.shields.io/badge/API-DRF%20%2B%20OpenAPI%203-A30000)
-![Tests](https://img.shields.io/badge/Tests-44%20Passed-10B981)
+![Tests](https://img.shields.io/badge/Tests-pytest-10B981)
 ![Bandit](https://img.shields.io/badge/Security-Bandit%20Clean-0EA5E9)
 ![Ruff](https://img.shields.io/badge/Lint-Ruff%20Clean-D7FF64?logo=ruff&logoColor=black)
 
@@ -22,7 +22,7 @@
 
 ### 핵심 설계 원칙
 
-1. **Core / Domain 완전 분리**: 서비스에 무관한 **어드민 코어(`core/`)** 는 도메인 앱(`apps/`)을 절대 import 하지 않습니다. (`check_portability` 커맨드로 AST 자동 검증)
+1. **Core / Domain 완전 분리**: 서비스에 무관한 **어드민 코어(`core/`)** 는 도메인 앱(`apps/`)을 절대 import 하지 않습니다. (`check_portability` 커맨드로 자동 검증)
 2. **플러그인형 확장**: 새 도메인 앱은 `BaseDomainModel`, `BasePortableAdmin`, `AuditedModelViewSetMixin`, `dashboard_registry`, `demo_seed_registry`만 상속/등록하면 즉시 어드민·API·대시보드·목데이터 시딩까지 연결됩니다.
 3. **기존 운영 DB 안전 보호**: `DomainDatabaseRouter` + `LEGACY_DB_ALLOW_MIGRATE=False` 잠금으로 기존 DB 스키마를 절대 건드리지 않습니다.
 4. **충돌 방지 격리**: `ADMIN_URL_PREFIX`, `SESSION_COOKIE_NAME`, `CSRF_COOKIE_NAME`을 환경 변수로 분리하여 동일 도메인 내 기존 서비스와 안전하게 공존합니다.
@@ -57,7 +57,7 @@ Core · Commerce · ERP 전 도메인 REST API 문서가 자동 생성됩니다.
 
 | 영역 | 기술 | 선정 이유 |
 | --- | --- | --- |
-| **Framework** | Python 3.12 · Django 5.1 | 검증된 ORM, Admin 생태계, 안정적인 보안 패치 |
+| **Framework** | Python 3.12 · Django 5.2 LTS | 검증된 ORM, Admin 생태계, 안정적인 보안 패치 |
 | **Admin UI** | `django-unfold` (Tailwind + Material Icons) | 기본 Django Admin을 모던 SaaS 백오피스 UX로 전환 |
 | **Charts** | Chart.js 4.4 | 플러그인 레지스트리 데이터로 대시보드 차트 즉시 렌더링 |
 | **REST API** | Django REST Framework · `django-filter` | 필터/검색/정렬/페이지네이션 표준화 |
@@ -83,7 +83,7 @@ flowchart TB
     Commerce["Commerce Sample (apps/commerce/)<br/>Category · Product · Order"] -.->|"상속 / 위젯 등록"| Core
     ERP["ERP Sample (apps/erp/)<br/>Supplier · Warehouse · InventoryTx"] -.->|"상속 / 위젯 등록"| Core
 
-    Core --> Router["config/db_routers.py<br/>DomainDatabaseRouter"]
+    Core --> Router["core/db_routers.py<br/>DomainDatabaseRouter"]
     Router --> DefaultDB[("default DB<br/>(Core · Auth · AuditLog · Sessions)")]
     Router --> LegacyDB[("legacy DB (Optional)<br/>(기존 쇼핑몰/ERP DB · migrate 잠금)")]
 ```
@@ -165,17 +165,20 @@ erDiagram
 
 ```text
 DjangoAdmin/
-├── config/                    # 프로젝트 설정, URL 라우팅, 멀티 DB 라우터
+├── config/                    # 프로젝트 설정, URL 라우팅, DOMAIN_APPS 설정
 │   ├── settings/
 │   │   ├── base.py            # 공통 설정 (Unfold, DRF, 동적 사이드바, 쿠키 격리)
 │   │   ├── local.py           # 로컬 개발 환경
 │   │   └── production.py      # 운영 보안 강화 (SECRET_KEY 필수, Secure Cookie, HSTS)
-│   ├── db_routers.py          # DomainDatabaseRouter (레거시 DB 안전 분리)
-│   └── urls.py                # 조건부 도메인 API 마운트
+│   └── urls.py                # DOMAIN_APPS의 api/urls.py 자동 마운트
 ├── core/                      # [핵심] 서비스 독립적 어드민 코어 (apps/ import 금지)
+│   ├── conf.py                # 다른 프로젝트 settings에서 쓰는 이식용 설정 모음
+│   ├── db_routers.py          # DomainDatabaseRouter (레거시 DB 안전 분리)
+│   ├── domains.py             # 설치된 도메인 앱 자동 탐색
 │   ├── admin/
 │   │   ├── mixins.py          # Audit, SoftDelete, Export, LegacySafe, Badge 믹스인
 │   │   ├── base.py            # BasePortableAdmin 통합 베이스 클래스
+│   │   ├── navigation.py      # 등록된 모델 기반 사이드바 자동 생성
 │   │   ├── site.py            # DashboardRegistry & Unfold callback
 │   │   └── admin_views.py     # AdminAuditLog(읽기 전용), SystemSetting, User/Group
 │   ├── api/                   # HealthCheck, AuditLog, Setting, Dashboard Summary API
@@ -184,8 +187,10 @@ DjangoAdmin/
 │   │   ├── check_portability.py # 아키텍처 분리 및 이식 안전성 자동 검증
 │   │   └── seed_demo.py       # DemoSeedRegistry 기반 목데이터 생성
 │   ├── services/
+│   │   ├── tracking.py        # 작성자/시각 자동 기록 (레거시 컬럼 안전 처리)
 │   │   ├── audit.py           # Diff 계산 + 민감 필드 마스킹 감사 로그 서비스
 │   │   └── export.py          # UTF-8 BOM 스트리밍 CSV / JSON 다운로드 서비스
+│   ├── templates/admin/index.html # 커스텀 통합 대시보드 템플릿
 │   ├── fixtures/mock_data.json # dumpdata로 추출된 재사용 가능 샘플 픽스처
 │   ├── middleware.py          # contextvars 기반 요청 컨텍스트 (Actor/IP/UA)
 │   ├── models.py              # BaseDomainModel, SoftDelete, AdminAuditLog, SystemSetting
@@ -194,11 +199,10 @@ DjangoAdmin/
 ├── apps/                      # [플러그인] 샘플 도메인 앱 (언제든 교체/제거 가능)
 │   ├── commerce/              # 쇼핑몰 샘플: Category, Product, Order, OrderItem
 │   └── erp/                   # ERP 샘플: Supplier, Warehouse, InventoryTransaction
-├── templates/admin/index.html # 커스텀 통합 대시보드 템플릿
 ├── docs/
 │   ├── INTEGRATION_GUIDE.md   # 기존 쇼핑몰/ERP DB 이식 실전 메뉴얼
 │   └── images/                # README용 실제 실행 화면 스크린샷
-├── tests/                     # pytest 단위/통합/보안/안정성 테스트 (44개)
+├── tests/                     # pytest 단위/통합/보안/안정성/이식 테스트
 ├── Dockerfile                 # Non-root 유저 + HEALTHCHECK 하드닝
 ├── docker-compose.yml         # 로컬 개발 실행용
 ├── docker-compose.prod.yml    # 운영 스택 (Gunicorn + PostgreSQL 16 + Redis 7)
@@ -286,28 +290,28 @@ docker compose -f docker-compose.prod.yml up --build -d
 
 ---
 
-## Core 내장 핵심 모듈 (v1.1)
+## Core 내장 핵심 모듈 (v1.2)
 
 | 모듈 | 주요 기능 |
 | --- | --- |
 | **`AuditLoggingMixin` / `audit.py`** | `CREATE`, `UPDATE`(필드별 Diff), `DELETE`, `SOFT_DELETE`, `RESTORE`, `EXPORT`, `BULK_ACTION`, `SECURITY_BLOCK`, `AUTH_TOKEN` 자동 기록. 민감 필드 `***MASKED***` 마스킹 |
-| **`AdminIPAllowlistMiddleware`** | `ADMIN_ALLOWED_IPS`에 IP/CIDR 지정 시 `/admin/` 및 `/api/v1/` 접근 통제 (`/api/v1/health/` 예외 허용, 차단 시 `SECURITY_BLOCK` 감사 로그 기록) |
+| **`AdminIPAllowlistMiddleware`** | `ADMIN_ALLOWED_IPS`에 IP/CIDR 지정 시 어드민과 API 접근 통제 (헬스체크 예외, 차단 시 `SECURITY_BLOCK` 기록). 프록시 뒤라면 `TRUSTED_PROXY_COUNT`를 실제 프록시 수로 설정해야 하며, 기본값 0은 `X-Forwarded-For`를 무시 |
 | **`RequestContextMiddleware`** | `contextvars` 기반 Actor/IP/UA 추적 + 모든 응답에 **`X-Request-ID`** 상관관계 ID 부여(업스트림 헤더 검증 후 재사용) |
 | **`TokenObtainView` / `TokenRevokeView`** | Staff 관리자 전용 API 토큰 발급·폐기 (`ScopedRateThrottle` 적용, 감사 로그에 토큰 원문 미저장) |
-| **`SoftDeleteMixin` / `SoftDeleteAdminMixin`** | `is_deleted`, `deleted_at`, `soft_delete()`, `restore()`, `all_objects.deleted()`/`.alive()`. Admin 필터(`Active`/`Deleted`/`All`) 및 복구 지원 |
+| **`SoftDeleteMixin` / `SoftDeleteAdminMixin`** | `is_deleted`, `deleted_at`, `soft_delete()`, `restore()`, `all_objects.deleted()`/`.alive()`. 상세 화면 삭제 버튼과 `delete()`도 휴지통 이동이며, 영구 삭제는 코드에서 `hard_delete()`로만 가능. Admin 필터(`Active`/`Deleted`/`All`) 및 복구 지원 |
 | **`ExportMixin` / `export.py`** | `StreamingHttpResponse` + 한글 Excel **UTF-8 BOM** + **CSV Formula Injection(DDE) 방어**(`=`, `+`, `-`, `@`, `\t`, `\r` 자동 이스케이프) |
 | **`LegacyTableSafeMixin`** | `show_full_result_count = False`, `list_per_page = 30`, `list_max_show_all = 200`으로 대용량 레거시 테이블 지연 방지 |
-| **`SystemSetting` (캐시 내장)** | 타입 변환 조회(`get_value`) + 캐시(TTL 300s, `REDIS_URL` 설정 시 Redis) 및 `save()`/`delete()` 시 즉시 무효화 |
+| **`SystemSetting` (캐시 내장)** | 타입 변환 조회(`get_value`) + 캐시(TTL 300s, `REDIS_URL` 설정 시 Redis) 및 `save()`/`delete()` 시 즉시 무효화. `is_secret`이거나 키 이름이 비밀값처럼 보이면 화면·API·내보내기·감사 로그에서 마스킹 |
 | **`prune_audit_logs`** | 오래된 감사 로그 보관주기 관리 (`python manage.py prune_audit_logs --days 90 --dry-run`) |
 | **`DashboardRegistry`** | `core/` 수정 없이 도메인 앱에서 `register_kpi()` / `register_chart()`로 위젯 동적 등록 |
-| **`core/rbac.py` + `sync_roles`** | `SuperAdmin`, `OperationsManager`, `CatalogEditor`, `CSViewer`, `Auditor` 5개 역할 프리셋 멱등 동기화 |
-| **`AuditedModelViewSetMixin`** | DRF `ModelViewSet`에 감사 로그와 `created_by` / `updated_by` 자동 추적 연결 |
+| **`core/rbac.py` + `sync_roles`** | `SuperAdmin`, `OperationsManager`, `CatalogEditor`, `CSViewer`, `Auditor` 5개 역할 프리셋 멱등 동기화. 새 도메인 앱에도 자동 적용되며 `register_role_rules()`로 확장 |
+| **`AuditedModelViewSetMixin`** | DRF `ModelViewSet`에 어드민과 같은 모델 권한 검사, 감사 로그, `created_by` / `updated_by` 자동 추적 연결 |
 
 ---
 
 ## REST API 엔드포인트
 
-> `/api/v1/health/`와 `/api/v1/core/auth/token/`을 제외한 모든 API는 Staff 세션 또는 `Authorization: Token <KEY>` 인증(`IsAdminStaff`)이 필요합니다.  
+> `/api/v1/health/`와 `/api/v1/core/auth/token/`을 제외한 모든 API는 Staff 세션 또는 `Authorization: Token <KEY>` 인증이 필요하고, 모델 API는 어드민과 같은 `view`/`add`/`change`/`delete` 권한을 검사합니다.  
 > 기본 Rate Limit: `anon 30/min`, `user 120/min`, `auth_token 10/min` (`.env`에서 조정 가능)
 
 | Method | Endpoint | 설명 | 태그 |
@@ -330,7 +334,7 @@ docker compose -f docker-compose.prod.yml up --build -d
 ## 테스트 · 보안 · 안정성 검증
 
 ```bash
-# 1. 전체 테스트 (단위 + 통합 + 보안 + 안정성, 44개 케이스)
+# 1. 전체 테스트 (단위 + 통합 + 보안 + 안정성 + 이식)
 pytest -v
 
 # 2. 코드 린트 및 스타일 검증
@@ -354,7 +358,7 @@ python manage.py check_portability
 
 ## 기존 서비스(쇼핑몰/ERP) 이식 가이드
 
-실제 운영 중인 DB에 연결하고 `inspectdb` → `managed = False` → `BasePortableAdmin`으로 붙이는 상세 절차와 현실적인 주의점은 [docs/INTEGRATION_GUIDE.md](docs/INTEGRATION_GUIDE.md)에서 확인할 수 있습니다.
+다른 서비스의 DB에 별도 어드민으로 붙이는 방식(A)과 기존 Django 프로젝트에 `core/`를 넣는 방식(B)을 모두 지원하며, 두 방식 모두 `tests/test_portability.py`가 실제 프로젝트를 만들어 검증합니다. 절차와 주의점은 [docs/INTEGRATION_GUIDE.md](docs/INTEGRATION_GUIDE.md)에서 확인할 수 있습니다.
 
 ---
 

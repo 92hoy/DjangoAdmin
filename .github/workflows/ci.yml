@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt pytest pytest-django ruff bandit
+      - run: ruff check .
+      - run: bandit -r config core apps -ll -q
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py check_portability
+      - run: pytest
+
+  production-stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write throwaway .env
+        run: |
+          {
+            echo "DJANGO_SECRET_KEY=$(openssl rand -hex 40)"
+            echo "DJANGO_ALLOWED_HOSTS=admin.example.com"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+          } > .env
+      - name: Start stack and wait for the container health check
+        run: docker compose -f docker-compose.prod.yml up --build -d --wait --wait-timeout 180
+      - name: Login page renders with hashed static files
+        run: |
+          curl -fsS -H "Host: admin.example.com" -H "X-Forwarded-Proto: https" \
+            http://127.0.0.1:8000/admin/login/ -o login.html
+          css=$(grep -o '/static/unfold/css/[^"]*\.css' login.html | head -1)
+          echo "stylesheet: $css"
+          curl -fsS -o /dev/null -H "Host: admin.example.com" -H "X-Forwarded-Proto: https" \
+            "http://127.0.0.1:8000$css"
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs

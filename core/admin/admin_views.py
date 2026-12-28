@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
@@ -15,6 +16,7 @@ from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationFo
 from core.admin.base import BasePortableAdmin
 from core.admin.mixins import ExportMixin, LegacyTableSafeMixin, StatusBadgeMixin
 from core.models import AdminAuditLog, SystemSetting
+from core.services.audit import MASKED_VALUE
 
 ACTION_TONES: dict[str, str] = {
     AdminAuditLog.Action.CREATE: "success",
@@ -104,15 +106,51 @@ class AdminAuditLogAdmin(ExportMixin, LegacyTableSafeMixin, StatusBadgeMixin, Un
         return False
 
 
+class SystemSettingForm(forms.ModelForm):
+    """Never sends a stored secret to the browser; an untouched mask keeps the old value."""
+
+    class Meta:
+        model = SystemSetting
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._stored_value = self.instance.value
+        self._stored_secret = bool(self.instance.pk and self.instance.is_sensitive)
+        if self._stored_secret and "value" in self.fields:
+            self.initial["value"] = MASKED_VALUE
+            self.fields["value"].help_text = "Hidden. Leave the mask as is to keep the current value."
+
+    def clean(self):
+        cleaned = super().clean()
+        if self._stored_secret and cleaned.get("value") == MASKED_VALUE:
+            if not SystemSetting.is_sensitive_key(cleaned.get("key") or "", cleaned.get("is_secret")):
+                self.add_error("value", "Enter a new value when turning a secret into a normal setting.")
+            cleaned["value"] = self._stored_value
+        return cleaned
+
+
 @admin.register(SystemSetting)
 class SystemSettingAdmin(BasePortableAdmin):
     """Dynamic runtime configuration admin with audit logging and export."""
 
     list_display = ("key", "value_type_badge", "value_preview", "is_public_badge", "updated_by", "updated_at")
-    list_filter = ("value_type", "is_public")
-    search_fields = ("key", "description", "value")
+    form = SystemSettingForm
+    list_filter = ("value_type", "is_public", "is_secret")
+    # `value` is left out: searching it would let viewers guess masked secrets
+    search_fields = ("key", "description")
     ordering = ("key",)
     readonly_fields = ("updated_at", "updated_by")
+
+    def get_fields(self, request, obj=None):
+        fields = list(super().get_fields(request, obj))
+        if obj is not None and not self.has_change_permission(request, obj):
+            # Read-only pages print raw field values, so show the masked preview instead
+            fields = ["value_preview" if name == "value" else name for name in fields]
+        return fields
+
+    def get_readonly_fields(self, request, obj=None):
+        return (*super().get_readonly_fields(request, obj), "value_preview")
 
     @admin.display(description="Type", ordering="value_type")
     def value_type_badge(self, obj: SystemSetting):
@@ -120,8 +158,8 @@ class SystemSettingAdmin(BasePortableAdmin):
 
     @admin.display(description="Value")
     def value_preview(self, obj: SystemSetting) -> str:
-        if any(k in obj.key.lower() for k in ("secret", "token", "key", "password")):
-            return "***MASKED***"
+        if obj.is_sensitive:
+            return MASKED_VALUE
         text = obj.value or ""
         return text if len(text) <= 60 else f"{text[:57]}..."
 
@@ -132,18 +170,26 @@ class SystemSettingAdmin(BasePortableAdmin):
         return self.render_badge("Internal", "neutral")
 
 
-# Re-register Django auth models with Unfold theme consistency
-admin.site.unregister(User)
-admin.site.unregister(Group)
-
-
-@admin.register(User)
 class UserAdmin(BaseUserAdmin, UnfoldModelAdmin):
     form = UserChangeForm
     add_form = UserCreationForm
     change_password_form = AdminPasswordChangeForm
 
 
-@admin.register(Group)
 class GroupAdmin(BaseGroupAdmin, UnfoldModelAdmin):
     pass
+
+
+def _restyle(model, stock_admin: type, unfold_admin: type) -> None:
+    """Swap Django's stock admin for the Unfold version, leaving host customizations alone.
+
+    With a custom `AUTH_USER_MODEL`, Django never registers `User`; the host project
+    registers its own user admin, which must not be replaced or duplicated.
+    """
+    if type(admin.site._registry.get(model)) is stock_admin:
+        admin.site.unregister(model)
+        admin.site.register(model, unfold_admin)
+
+
+_restyle(User, BaseUserAdmin, UserAdmin)
+_restyle(Group, BaseGroupAdmin, GroupAdmin)

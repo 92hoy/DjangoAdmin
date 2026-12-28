@@ -21,6 +21,7 @@ from core.services.audit import (
     snapshot_model_instance,
 )
 from core.services.export import export_queryset_to_csv, export_queryset_to_json
+from core.services.tracking import tracking_values
 
 BADGE_TONE_STYLES: dict[str, str] = {
     "success": "background:#dcfce7;color:#166534;border:1px solid #bbf7d0;",
@@ -29,6 +30,10 @@ BADGE_TONE_STYLES: dict[str, str] = {
     "info": "background:#e0f2fe;color:#075985;border:1px solid #bae6fd;",
     "neutral": "background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;",
 }
+
+
+def supports_soft_delete(model) -> bool:
+    return hasattr(model, "is_deleted") and hasattr(model, "all_objects")
 
 
 class SoftDeleteStatusFilter(admin.SimpleListFilter):
@@ -68,6 +73,11 @@ class AuditLoggingMixin:
             str(obj),
         )
 
+    def _delete_audit_action(self) -> str:
+        if supports_soft_delete(self.model):
+            return AdminAuditLog.Action.SOFT_DELETE
+        return AdminAuditLog.Action.DELETE
+
     def save_model(self, request, obj, form, change) -> None:
         before_snapshot: dict[str, Any] = {}
         if change and obj.pk:
@@ -77,10 +87,11 @@ class AuditLoggingMixin:
             if existing is not None:
                 before_snapshot = snapshot_model_instance(existing)
 
-        if hasattr(obj, "created_by") and not change and not getattr(obj, "created_by_id", None):
-            obj.created_by = request.user
-        if hasattr(obj, "updated_by"):
-            obj.updated_by = request.user
+        for name, value in tracking_values(type(obj), request.user, is_create=not change).items():
+            # Keep an explicit creator/creation time if one was already set
+            if name.startswith("created_") and getattr(obj, obj._meta.get_field(name).attname):
+                continue
+            setattr(obj, name, value)
 
         super().save_model(request, obj, form, change)
 
@@ -104,7 +115,7 @@ class AuditLoggingMixin:
         app_label, model_name, object_id, object_repr = self._audit_meta(obj)
         super().delete_model(request, obj)
         record_audit_log(
-            action=AdminAuditLog.Action.DELETE,
+            action=self._delete_audit_action(),
             app_label=app_label,
             model_name=model_name,
             object_id=object_id,
@@ -116,12 +127,13 @@ class AuditLoggingMixin:
     def delete_queryset(self, request, queryset: QuerySet) -> None:
         count = queryset.count()
         model = queryset.model
+        soft = supports_soft_delete(model)
         super().delete_queryset(request, queryset)
         record_audit_log(
-            action=AdminAuditLog.Action.BULK_ACTION,
+            action=AdminAuditLog.Action.SOFT_DELETE if soft else AdminAuditLog.Action.BULK_ACTION,
             app_label=model._meta.app_label,
             model_name=model._meta.model_name,
-            object_repr=f"Bulk deleted {count} record(s)",
+            object_repr=f"{'Soft' if soft else 'Bulk'} deleted {count} record(s)",
             changes={"action": "delete_selected", "count": count},
             actor=request.user,
         )
@@ -130,12 +142,8 @@ class AuditLoggingMixin:
 class SoftDeleteAdminMixin:
     """Enables reversible soft-delete/restore actions for models with `is_deleted`."""
 
-    @classmethod
-    def _supports_soft_delete(cls, model) -> bool:
-        return hasattr(model, "is_deleted") and hasattr(model, "all_objects")
-
     def get_queryset(self, request):
-        if self._supports_soft_delete(self.model):
+        if supports_soft_delete(self.model):
             qs = self.model.all_objects.get_queryset()
             ordering = self.get_ordering(request)
             if ordering:
@@ -145,18 +153,34 @@ class SoftDeleteAdminMixin:
 
     def get_list_filter(self, request):
         filters = list(super().get_list_filter(request))
-        if self._supports_soft_delete(self.model) and SoftDeleteStatusFilter not in filters:
+        if supports_soft_delete(self.model) and SoftDeleteStatusFilter not in filters:
             filters.append(SoftDeleteStatusFilter)
         return filters
 
     def get_actions(self, request):
         actions = super().get_actions(request)
-        if not self._supports_soft_delete(self.model):
+        if not supports_soft_delete(self.model):
             actions.pop("soft_delete_selected", None)
             actions.pop("restore_selected", None)
         return actions
 
-    @admin.action(description="Soft delete selected records")
+    def delete_model(self, request, obj) -> None:
+        """The change-form Delete button moves the record to trash instead of erasing it."""
+        if supports_soft_delete(self.model):
+            obj.soft_delete()
+        else:
+            super().delete_model(request, obj)
+
+    def get_deleted_objects(self, objs, request):
+        # Nothing cascades on soft delete, so related/PROTECTed rows must not block it
+        if not supports_soft_delete(self.model):
+            return super().get_deleted_objects(objs, request)
+        names = [str(obj) for obj in objs]
+        meta = self.model._meta
+        missing = set() if self.has_delete_permission(request) else {meta.verbose_name}
+        return names, {meta.verbose_name_plural: len(names)}, missing, []
+
+    @admin.action(permissions=["delete"], description="Soft delete selected records")
     def soft_delete_selected(self, request, queryset: QuerySet) -> None:
         active_qs = queryset.filter(is_deleted=False)
         count = active_qs.count()
@@ -171,7 +195,7 @@ class SoftDeleteAdminMixin:
         )
         self.message_user(request, f"{count} record(s) moved to trash.", level=messages.SUCCESS)
 
-    @admin.action(description="Restore selected records")
+    @admin.action(permissions=["change"], description="Restore selected records")
     def restore_selected(self, request, queryset: QuerySet) -> None:
         deleted_qs = queryset.filter(is_deleted=True)
         count = deleted_qs.count()
@@ -202,7 +226,7 @@ class ExportMixin:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         return f"{self.model._meta.app_label}_{self.model._meta.model_name}_{timestamp}.{ext}"
 
-    @admin.action(description="Export selected as CSV (Excel UTF-8)")
+    @admin.action(permissions=["view"], description="Export selected as CSV (Excel UTF-8)")
     def export_as_csv(self, request, queryset: QuerySet):
         fields = self._get_export_fields()
         filename = self._build_export_filename("csv")
@@ -216,7 +240,7 @@ class ExportMixin:
         )
         return export_queryset_to_csv(queryset, fields, filename=filename, max_rows=self.export_max_rows)
 
-    @admin.action(description="Export selected as JSON")
+    @admin.action(permissions=["view"], description="Export selected as JSON")
     def export_as_json(self, request, queryset: QuerySet):
         fields = self._get_export_fields()
         filename = self._build_export_filename("json")
