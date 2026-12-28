@@ -8,7 +8,9 @@ from core.admin.mixins import (
     LegacyTableSafeMixin,
     SoftDeleteAdminMixin,
     StatusBadgeMixin,
+    supports_soft_delete,
 )
+from core.services.tracking import managed_field_names
 
 
 class BasePortableAdmin(
@@ -36,12 +38,14 @@ class BasePortableAdmin(
         "export_as_csv",
         "export_as_json",
     )
-    readonly_fields_base: tuple[str, ...] = ("created_at", "updated_at", "created_by", "updated_by", "deleted_at")
+    # Material icon shown next to the model in the sidebar
+    sidebar_icon: str = "table_rows"
 
     def get_readonly_fields(self, request, obj=None):
         existing = list(super().get_readonly_fields(request, obj))
-        model_field_names = {f.name for f in self.model._meta.fields}
-        for name in self.readonly_fields_base:
-            if name in model_field_names and name not in existing:
-                existing.append(name)
+        # Tracking columns we cannot fill (e.g. a legacy integer `updated_by`) stay editable
+        managed = managed_field_names(self.model)
+        if supports_soft_delete(self.model):
+            managed.add("deleted_at")
+        existing.extend(f.name for f in self.model._meta.fields if f.name in managed and f.name not in existing)
         return tuple(existing)

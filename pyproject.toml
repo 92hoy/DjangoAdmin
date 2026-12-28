@@ -1,11 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+# Only the reusable core is packaged; config/ and apps/ are the standalone project
+[tool.setuptools.packages.find]
+include = ["core*"]
+
+[tool.setuptools.package-data]
+core = ["templates/**/*.html", "fixtures/*.json"]
+
 [project]
 name = "portable-django-admin"
-version = "1.0.0"
+version = "1.2.0"
 description = "Highly portable and extensible Django Admin starter kit with decoupled Core and Domain Apps"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "django>=5.1,<5.2",
+    "django>=5.2,<5.3",
     "django-unfold>=0.96.0",
     "djangorestframework>=3.17.0",
     "django-filter>=25.1",

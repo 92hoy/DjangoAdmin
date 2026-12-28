@@ -16,6 +16,7 @@ TX_TYPE_TONES = {
 
 @admin.register(Supplier)
 class SupplierAdmin(BasePortableAdmin):
+    sidebar_icon = "local_shipping"
     list_display = ("code", "name", "contact_name", "contact_email", "phone", "status_badge", "updated_at")
     list_filter = ("status",)
     search_fields = ("code", "name", "contact_name", "contact_email")
@@ -30,6 +31,7 @@ class SupplierAdmin(BasePortableAdmin):
 
 @admin.register(Warehouse)
 class WarehouseAdmin(BasePortableAdmin):
+    sidebar_icon = "warehouse"
     list_display = ("code", "name", "location", "capacity", "active_badge", "updated_at")
     list_filter = ("is_active",)
     search_fields = ("code", "name", "location")
@@ -43,6 +45,7 @@ class WarehouseAdmin(BasePortableAdmin):
 
 @admin.register(InventoryTransaction)
 class InventoryTransactionAdmin(BasePortableAdmin):
+    sidebar_icon = "swap_horiz"
     list_display = (
         "reference_no",
         "tx_type_badge",

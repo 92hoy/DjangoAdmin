@@ -3,6 +3,7 @@
 from rest_framework import serializers
 
 from core.models import AdminAuditLog, SystemSetting
+from core.services.audit import MASKED_VALUE
 
 
 class AdminAuditLogSerializer(serializers.ModelSerializer):
@@ -27,7 +28,7 @@ class AdminAuditLogSerializer(serializers.ModelSerializer):
 
 
 class SystemSettingSerializer(serializers.ModelSerializer):
-    updated_by_username = serializers.CharField(source="updated_by.username", read_only=True, default=None)
+    updated_by_username = serializers.CharField(source="updated_by.get_username", read_only=True, default=None)
 
     class Meta:
         model = SystemSetting
@@ -38,11 +39,33 @@ class SystemSettingSerializer(serializers.ModelSerializer):
             "value_type",
             "description",
             "is_public",
+            "is_secret",
             "updated_at",
             "updated_by",
             "updated_by_username",
         ]
         read_only_fields = ["id", "updated_at", "updated_by", "updated_by_username"]
+
+    def validate(self, attrs):
+        # A client echoing the mask back must not overwrite the stored secret with it
+        stored = self.instance
+        if stored is not None and stored.is_sensitive:
+            if attrs.get("value") == MASKED_VALUE:
+                attrs.pop("value")
+            still_secret = SystemSetting.is_sensitive_key(
+                attrs.get("key", stored.key), attrs.get("is_secret", stored.is_secret)
+            )
+            if "value" not in attrs and not still_secret:
+                raise serializers.ValidationError(
+                    {"value": "Enter a new value when turning a secret into a normal setting."}
+                )
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if instance.is_sensitive:
+            data["value"] = MASKED_VALUE
+        return data
 
 
 class HealthCheckSerializer(serializers.Serializer):

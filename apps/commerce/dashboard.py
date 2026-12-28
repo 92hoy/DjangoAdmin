@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.db.models import Count, Sum
+from django.urls import reverse
 
 from core.admin.site import dashboard_registry
 
@@ -29,7 +30,8 @@ def _commerce_kpis() -> list[dict[str, Any]]:
             "badge": "COMMERCE",
             "tone": "success",
             "icon": "inventory_2",
-            "url": "/admin/commerce/product/",
+            "url": reverse("admin:commerce_product_changelist"),
+            "permission": "commerce.view_product",
         },
         {
             "title": "Orders To Fulfill",
@@ -38,7 +40,8 @@ def _commerce_kpis() -> list[dict[str, Any]]:
             "badge": "COMMERCE",
             "tone": "warning" if pending_orders > 0 else "success",
             "icon": "shopping_cart",
-            "url": "/admin/commerce/order/",
+            "url": reverse("admin:commerce_order_changelist"),
+            "permission": "commerce.view_order",
         },
         {
             "title": "Gross Order Volume",
@@ -47,7 +50,8 @@ def _commerce_kpis() -> list[dict[str, Any]]:
             "badge": "REVENUE",
             "tone": "info",
             "icon": "payments",
-            "url": "/admin/commerce/order/",
+            "url": reverse("admin:commerce_order_changelist"),
+            "permission": "commerce.view_order",
         },
     ]
 
@@ -71,6 +75,7 @@ def _commerce_charts() -> list[dict[str, Any]]:
             "id": "commerce-order-status",
             "title": "Orders by Status",
             "type": "doughnut",
+            "permission": "commerce.view_order",
             "labels": [label for _, label in ordered_statuses],
             "datasets": [
                 {

@@ -9,7 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import environ
-from django.urls import reverse_lazy
+
+from core.conf import TEMPLATE_DIR as CORE_TEMPLATE_DIR
+from core.conf import UNFOLD_APPS, build_unfold_settings
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -21,6 +23,8 @@ env = environ.Env(
     ADMIN_SITE_HEADER=(str, "Portable Admin Console"),
     ADMIN_SITE_SUBHEADER=(str, "Core & Multi-Domain Operations"),
     ADMIN_ALLOWED_IPS=(list, []),
+    TRUSTED_PROXY_COUNT=(int, 0),
+    DOMAIN_APPS=(list, ["apps.commerce", "apps.erp"]),
     API_THROTTLE_ANON=(str, "30/min"),
     API_THROTTLE_USER=(str, "120/min"),
     API_THROTTLE_AUTH=(str, "10/min"),
@@ -49,18 +53,16 @@ if ADMIN_URL_PREFIX and not ADMIN_URL_PREFIX.endswith("/"):
     ADMIN_URL_PREFIX += "/"
 
 ADMIN_ALLOWED_IPS = [ip.strip() for ip in env("ADMIN_ALLOWED_IPS") if ip.strip()]
+# Everything under the REST API is covered too, including domain app endpoints
+ADMIN_IP_PROTECTED_PREFIXES = ["/api/v1/"]
+# Number of reverse proxies in front of Django that append to X-Forwarded-For (0 = ignore it)
+TRUSTED_PROXY_COUNT = env("TRUSTED_PROXY_COUNT")
 SESSION_COOKIE_NAME = env("SESSION_COOKIE_NAME")
 CSRF_COOKIE_NAME = env("CSRF_COOKIE_NAME")
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
 
 # Application definition
-# Keep `unfold` apps strictly BEFORE `django.contrib.admin`.
-UNFOLD_APPS = [
-    "unfold",
-    "unfold.contrib.filters",
-    "unfold.contrib.forms",
-]
-
+# Keep `UNFOLD_APPS` strictly BEFORE `django.contrib.admin`.
 DJANGO_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -83,10 +85,8 @@ CORE_APPS = [
 ]
 
 # Plug-and-play Domain Apps (safe to add, replace, or remove independently)
-DOMAIN_APPS = [
-    "apps.commerce.apps.CommerceConfig",
-    "apps.erp.apps.ErpConfig",
-]
+# Set the DOMAIN_APPS env var to swap the samples for your own apps without editing this file.
+DOMAIN_APPS = [app.strip() for app in env("DOMAIN_APPS") if app.strip()]
 
 INSTALLED_APPS = UNFOLD_APPS + DJANGO_APPS + THIRD_PARTY_APPS + CORE_APPS + DOMAIN_APPS
 
@@ -108,7 +108,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "templates"],
+        "DIRS": [BASE_DIR / "templates", CORE_TEMPLATE_DIR],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -136,7 +136,7 @@ if legacy_db_url:
 LEGACY_DB_APPS = [app.strip() for app in env("LEGACY_DB_APPS") if app.strip()]
 LEGACY_DB_ALLOW_MIGRATE = env("LEGACY_DB_ALLOW_MIGRATE")
 
-DATABASE_ROUTERS = ["config.db_routers.DomainDatabaseRouter"]
+DATABASE_ROUTERS = ["core.db_routers.DomainDatabaseRouter"]
 
 # Cache (in-memory locally; override via REDIS_URL in production)
 REDIS_URL = env("REDIS_URL", default="").strip()
@@ -193,6 +193,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "core.api.permissions.IsAdminStaff",
     ],
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT,
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
@@ -229,142 +230,12 @@ SPECTACULAR_SETTINGS = {
     ],
 }
 
-def _build_sidebar_navigation() -> list[dict]:
-    nav: list[dict] = [
-        {
-            "title": "Overview",
-            "separator": True,
-            "items": [
-                {
-                    "title": "Dashboard",
-                    "icon": "dashboard",
-                    "link": reverse_lazy("admin:index"),
-                },
-            ],
-        },
-        {
-            "title": "Core Administration",
-            "separator": True,
-            "collapsible": True,
-            "items": [
-                {
-                    "title": "Audit Logs",
-                    "icon": "history",
-                    "link": reverse_lazy("admin:core_adminauditlog_changelist"),
-                },
-                {
-                    "title": "System Settings",
-                    "icon": "settings",
-                    "link": reverse_lazy("admin:core_systemsetting_changelist"),
-                },
-                {
-                    "title": "Users",
-                    "icon": "person",
-                    "link": reverse_lazy("admin:auth_user_changelist"),
-                },
-                {
-                    "title": "Roles & Groups",
-                    "icon": "admin_panel_settings",
-                    "link": reverse_lazy("admin:auth_group_changelist"),
-                },
-            ],
-        },
-    ]
-
-    if any("apps.commerce" in app for app in DOMAIN_APPS):
-        nav.append(
-            {
-                "title": "Commerce (Sample Domain)",
-                "separator": True,
-                "collapsible": True,
-                "items": [
-                    {
-                        "title": "Categories",
-                        "icon": "category",
-                        "link": reverse_lazy("admin:commerce_category_changelist"),
-                    },
-                    {
-                        "title": "Products",
-                        "icon": "inventory_2",
-                        "link": reverse_lazy("admin:commerce_product_changelist"),
-                    },
-                    {
-                        "title": "Orders",
-                        "icon": "shopping_cart",
-                        "link": reverse_lazy("admin:commerce_order_changelist"),
-                    },
-                ],
-            }
-        )
-
-    if any("apps.erp" in app for app in DOMAIN_APPS):
-        nav.append(
-            {
-                "title": "ERP (Sample Domain)",
-                "separator": True,
-                "collapsible": True,
-                "items": [
-                    {
-                        "title": "Suppliers",
-                        "icon": "local_shipping",
-                        "link": reverse_lazy("admin:erp_supplier_changelist"),
-                    },
-                    {
-                        "title": "Warehouses",
-                        "icon": "warehouse",
-                        "link": reverse_lazy("admin:erp_warehouse_changelist"),
-                    },
-                    {
-                        "title": "Inventory Logs",
-                        "icon": "swap_horiz",
-                        "link": reverse_lazy("admin:erp_inventorytransaction_changelist"),
-                    },
-                ],
-            }
-        )
-
-    nav.append(
-        {
-            "title": "Developer & API",
-            "separator": True,
-            "collapsible": True,
-            "items": [
-                {
-                    "title": "Swagger UI",
-                    "icon": "api",
-                    "link": reverse_lazy("swagger-ui"),
-                },
-                {
-                    "title": "ReDoc",
-                    "icon": "menu_book",
-                    "link": reverse_lazy("redoc"),
-                },
-                {
-                    "title": "Health Check",
-                    "icon": "monitor_heart",
-                    "link": reverse_lazy("health-check"),
-                },
-            ],
-        }
-    )
-    return nav
-
-
-# Django Unfold Theme & Navigation
-UNFOLD = {
-    "SITE_TITLE": env("ADMIN_SITE_TITLE"),
-    "SITE_HEADER": env("ADMIN_SITE_HEADER"),
-    "SITE_SUBHEADER": env("ADMIN_SITE_SUBHEADER"),
-    "SITE_SYMBOL": "dashboard",
-    "SHOW_HISTORY": True,
-    "SHOW_VIEW_ON_SITE": False,
-    "DASHBOARD_CALLBACK": "core.admin.site.dashboard_callback",
-    "SIDEBAR": {
-        "show_search": True,
-        "show_all_applications": True,
-        "navigation": _build_sidebar_navigation(),
-    },
-}
+# Django Unfold Theme & Navigation (sidebar is generated from registered models)
+UNFOLD = build_unfold_settings(
+    title=env("ADMIN_SITE_TITLE"),
+    header=env("ADMIN_SITE_HEADER"),
+    subheader=env("ADMIN_SITE_SUBHEADER"),
+)
 
 # Structured Logging
 LOGGING = {

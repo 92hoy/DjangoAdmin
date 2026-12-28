@@ -6,16 +6,20 @@ from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core.cache import cache
 from django.db import connections
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.authtoken.models import Token
+from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
 from core.admin.site import dashboard_registry, get_system_status
 from core.api.mixins import AuditedModelViewSetMixin
+from core.api.permissions import IsAdminStaff, StaffModelPermissions
 from core.api.serializers import (
     AdminAuditLogSerializer,
     DashboardSummarySerializer,
@@ -25,8 +29,34 @@ from core.api.serializers import (
     TokenObtainResponseSerializer,
     TokenRevokeResponseSerializer,
 )
+from core.middleware import extract_client_ip
 from core.models import AdminAuditLog, SystemSetting
 from core.services.audit import record_audit_log
+
+
+class StaffAPIMixin:
+    """Explicit auth so Core APIs stay protected whatever the host's DRF defaults are."""
+
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAdminStaff]
+
+
+class StaffModelAPIMixin(StaffAPIMixin):
+    permission_classes = [StaffModelPermissions]
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+
+
+class AuthTokenThrottle(SimpleRateThrottle):
+    """Per-IP limit on token requests; falls back to 10/min without a configured rate."""
+
+    scope = "auth_token"
+
+    def get_rate(self) -> str:
+        return self.THROTTLE_RATES.get(self.scope) or "10/min"
+
+    def get_cache_key(self, request, view) -> str:
+        ident = extract_client_ip(request) or "unknown"
+        return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
 def _probe_db(alias: str) -> tuple[bool, str | None]:
@@ -84,8 +114,7 @@ class TokenObtainView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "auth_token"
+    throttle_classes = [AuthTokenThrottle]
 
     @extend_schema(
         tags=["Core"],
@@ -127,7 +156,7 @@ class TokenObtainView(APIView):
             app_label="core",
             model_name="authtoken",
             object_id=str(user.pk),
-            object_repr=f"Issued API token for '{user.username}'",
+            object_repr=f"Issued API token for '{user.get_username()}'",
             # NEVER store the raw token value in audit logs
             changes={"event": "token_issued", "token": "***MASKED***"},
             actor=user,
@@ -135,13 +164,13 @@ class TokenObtainView(APIView):
         return Response(
             {
                 "token": token.key,
-                "username": user.username,
+                "username": user.get_username(),
                 "is_superuser": user.is_superuser,
             }
         )
 
 
-class TokenRevokeView(APIView):
+class TokenRevokeView(StaffAPIMixin, APIView):
     """Revoke (delete) the caller's active DRF API token."""
 
     @extend_schema(
@@ -157,7 +186,7 @@ class TokenRevokeView(APIView):
             app_label="core",
             model_name="authtoken",
             object_id=str(request.user.pk),
-            object_repr=f"Revoked API token for '{request.user.username}'",
+            object_repr=f"Revoked API token for '{request.user.get_username()}'",
             changes={"event": "token_revoked", "deleted": bool(deleted_count)},
             actor=request.user,
         )
@@ -166,6 +195,7 @@ class TokenRevokeView(APIView):
 
 @extend_schema(tags=["Core"])
 class AdminAuditLogViewSet(
+    StaffModelAPIMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
@@ -180,7 +210,7 @@ class AdminAuditLogViewSet(
 
 
 @extend_schema(tags=["Core"])
-class SystemSettingViewSet(AuditedModelViewSetMixin, viewsets.ModelViewSet):
+class SystemSettingViewSet(StaffModelAPIMixin, AuditedModelViewSetMixin, viewsets.ModelViewSet):
     """CRUD API for dynamic runtime settings with automatic audit logging."""
 
     queryset = SystemSetting.objects.select_related("updated_by").all()
@@ -190,7 +220,7 @@ class SystemSettingViewSet(AuditedModelViewSetMixin, viewsets.ModelViewSet):
     ordering_fields = ["key", "updated_at"]
 
 
-class DashboardSummaryView(APIView):
+class DashboardSummaryView(StaffAPIMixin, APIView):
     """JSON summary of all registered dashboard KPIs, charts, and runtime diagnostics."""
 
     @extend_schema(
@@ -201,8 +231,8 @@ class DashboardSummaryView(APIView):
     def get(self, request):
         return Response(
             {
-                "kpis": dashboard_registry.collect_kpis(),
-                "charts": dashboard_registry.collect_charts(),
+                "kpis": dashboard_registry.collect_kpis(request.user),
+                "charts": dashboard_registry.collect_charts(request.user),
                 "system_status": get_system_status(),
             }
         )

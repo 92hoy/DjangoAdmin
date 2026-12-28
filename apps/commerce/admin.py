@@ -29,6 +29,7 @@ ORDER_STATUS_TONES = {
 
 @admin.register(Category)
 class CategoryAdmin(BasePortableAdmin):
+    sidebar_icon = "category"
     list_display = ("name", "slug", "parent", "sort_order", "active_badge", "updated_at")
     list_filter = ("is_active", "parent")
     search_fields = ("name", "slug")
@@ -44,6 +45,7 @@ class CategoryAdmin(BasePortableAdmin):
 
 @admin.register(Product)
 class ProductAdmin(BasePortableAdmin):
+    sidebar_icon = "inventory_2"
     list_display = ("sku", "name", "category", "price_display", "stock_display", "status_badge", "updated_at")
     list_filter = ("status", "category")
     search_fields = ("sku", "name", "description")
@@ -66,7 +68,7 @@ class ProductAdmin(BasePortableAdmin):
     def status_badge(self, obj: Product):
         return self.render_badge(obj.get_status_display(), PRODUCT_STATUS_TONES.get(obj.status, "neutral"))
 
-    @admin.action(description="Mark selected products as Active")
+    @admin.action(permissions=["change"], description="Mark selected products as Active")
     def mark_as_active(self, request, queryset: QuerySet) -> None:
         count = queryset.update(status=Product.Status.ACTIVE)
         record_audit_log(
@@ -79,7 +81,7 @@ class ProductAdmin(BasePortableAdmin):
         )
         self.message_user(request, f"{count} product(s) set to Active.", level=messages.SUCCESS)
 
-    @admin.action(description="Mark selected products as Out of Stock")
+    @admin.action(permissions=["change"], description="Mark selected products as Out of Stock")
     def mark_as_out_of_stock(self, request, queryset: QuerySet) -> None:
         count = queryset.update(status=Product.Status.OUT_OF_STOCK)
         record_audit_log(
@@ -102,6 +104,7 @@ class OrderItemInline(TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(BasePortableAdmin):
+    sidebar_icon = "shopping_cart"
     list_display = (
         "order_number",
         "customer_name",
@@ -126,7 +129,7 @@ class OrderAdmin(BasePortableAdmin):
     def status_badge(self, obj: Order):
         return self.render_badge(obj.get_status_display(), ORDER_STATUS_TONES.get(obj.status, "neutral"))
 
-    @admin.action(description="Mark selected orders as Shipping")
+    @admin.action(permissions=["change"], description="Mark selected orders as Shipping")
     def mark_orders_shipping(self, request, queryset: QuerySet) -> None:
         count = queryset.update(status=Order.Status.SHIPPING)
         record_audit_log(
@@ -139,7 +142,7 @@ class OrderAdmin(BasePortableAdmin):
         )
         self.message_user(request, f"{count} order(s) updated to Shipping.", level=messages.SUCCESS)
 
-    @admin.action(description="Mark selected orders as Delivered")
+    @admin.action(permissions=["change"], description="Mark selected orders as Delivered")
     def mark_orders_delivered(self, request, queryset: QuerySet) -> None:
         count = queryset.update(status=Order.Status.DELIVERED)
         record_audit_log(

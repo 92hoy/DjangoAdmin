@@ -6,7 +6,8 @@ from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 
-from core.rbac import ROLE_PRESETS
+from core.domains import get_domain_app_labels
+from core.rbac import DOMAIN, get_role_presets
 
 
 class Command(BaseCommand):
@@ -15,7 +16,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options) -> None:
         all_permissions = Permission.objects.select_related("content_type")
 
-        for preset in ROLE_PRESETS:
+        domain_labels = get_domain_app_labels()
+
+        for preset in get_role_presets():
             group, created = Group.objects.get_or_create(name=preset.name)
             query = Q()
             for app_label, action in preset.rules:
@@ -24,7 +27,9 @@ class Command(BaseCommand):
                     matched = all_permissions
                     break
                 cond = Q()
-                if app_label != "*":
+                if app_label == DOMAIN:
+                    cond &= Q(content_type__app_label__in=domain_labels)
+                elif app_label != "*":
                     cond &= Q(content_type__app_label=app_label)
                 if action != "*":
                     cond &= Q(codename__startswith=f"{action}_")

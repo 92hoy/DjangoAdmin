@@ -7,12 +7,30 @@ mixins like `TimeStampedMixin`, `SoftDeleteMixin`, and `AuditUserMixin`).
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from django.conf import settings
 from django.core.cache import cache
 from django.db import models
 from django.utils import timezone
+
+SENSITIVE_FIELD_KEYWORDS = {
+    "password",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "access_key",
+    "private_key",
+    "credential",
+}
+
+
+def is_sensitive_field(field_name: str) -> bool:
+    """Return True if a field name may hold secrets or credentials."""
+    lowered = field_name.lower()
+    return any(keyword in lowered for keyword in SENSITIVE_FIELD_KEYWORDS)
 
 
 class SoftDeleteQuerySet(models.QuerySet):
@@ -75,6 +93,14 @@ class SoftDeleteMixin(models.Model):
         self.is_deleted = True
         self.deleted_at = timezone.now()
         self.save(update_fields=["is_deleted", "deleted_at"], using=using)
+
+    def delete(self, using=None, keep_parents=False) -> tuple[int, dict[str, int]]:
+        """Match `QuerySet.delete()`: deleting an instance only moves it to trash."""
+        self.soft_delete(using=using)
+        return 1, {self._meta.label: 1}
+
+    def hard_delete(self, using=None, keep_parents=False) -> tuple[int, dict[str, int]]:
+        return super().delete(using=using, keep_parents=keep_parents)
 
     def restore(self, using: str | None = None) -> None:
         self.is_deleted = False
@@ -197,6 +223,12 @@ class SystemSetting(models.Model):
         help_text="Indicates whether this setting may be safely exposed to client apps.",
         verbose_name="Public",
     )
+    is_secret = models.BooleanField(
+        default=False,
+        help_text="Hide the value in admin, API, exports, and audit logs. "
+        "Keys that look like credentials are always hidden.",
+        verbose_name="Secret",
+    )
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Updated At")
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -214,6 +246,20 @@ class SystemSetting(models.Model):
 
     def __str__(self) -> str:
         return f"{self.key} ({self.value_type})"
+
+    @staticmethod
+    def is_sensitive_key(key: str, is_secret: bool | None = False) -> bool:
+        """True when flagged secret, or when the key name looks like a credential."""
+        words = set(re.split(r"[^a-z0-9]+", key.lower()))
+        return bool(is_secret) or is_sensitive_field(key) or bool(words & {"key", "pwd", "passwd", "dsn"})
+
+    @property
+    def is_sensitive(self) -> bool:
+        return self.is_sensitive_key(self.key, self.is_secret)
+
+    def get_masked_fields(self) -> set[str]:
+        """Hook read by audit snapshots and exports (any model may define it)."""
+        return {"value"} if self.is_sensitive else set()
 
     @classmethod
     def _cache_key(cls, key: str) -> str:
